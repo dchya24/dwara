@@ -1,0 +1,9 @@
+[Unit]
+Description=Update dwara to the latest image of main
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+StateDirectory=dwara-update
+ExecStart=/usr/local/bin/dwara-update
