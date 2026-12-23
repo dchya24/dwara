@@ -1,5 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { components } from './api.gen'
+import { toast } from './notify'
 
 type S = components['schemas']
 export type User = S['User']
@@ -37,15 +38,19 @@ export async function api<T = unknown>(method: string, path: string, body?: unkn
   return data as T
 }
 
-export const useGet = <T,>(path: string, refetch?: number) =>
-  useQuery({ queryKey: [path], queryFn: () => api<T>('GET', path), refetchInterval: refetch })
+/** `keep` holds the old rows on screen while a filter change loads. */
+export const useGet = <T,>(path: string, refetch?: number, keep = false) =>
+  useQuery({ queryKey: [path], queryFn: () => api<T>('GET', path), refetchInterval: refetch, placeholderData: keep ? keepPreviousData : undefined })
 
-/** A mutation that refreshes all queries and alerts on failure. */
+export const coolingDown = (c: Connection) => new Date(c.cooldown_until).getTime() > Date.now()
+export const isReady = (c: Connection) => c.is_active && !coolingDown(c)
+
+/** A mutation that refreshes all queries and reports failure in a toast. */
 export function useAction<V = void, R = unknown>(fn: (v: V) => Promise<R>, done?: (r: R) => void) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: fn,
     onSuccess: (r) => { void qc.invalidateQueries(); done?.(r) },
-    onError: (e) => alert(e.message),
+    onError: (e) => toast(e.message, true),
   })
 }

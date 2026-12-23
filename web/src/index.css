@@ -11,21 +11,63 @@
   --color-signal: #2DD4BF;  /* Gateway Teal: active, healthy, data flow only */
   --color-cream: #F2EFE9;   /* Lontar Cream */
   --color-muted: #8E959E;   /* Ash Stone */
+  --color-danger: #E5806B;  /* not in the guide: errors and destructive actions only */
   --font-sans: 'Inter Variable', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  /* Cut-stone corners: one radius everywhere. */
+  --radius-md: 3px;
 }
 
 :root { color-scheme: dark; accent-color: var(--color-bronze); }
 body { @apply bg-bg text-cream font-sans text-sm; }
-h1, .wordmark { letter-spacing: -0.02em; @apply font-bold; }
+h1, h2, .wordmark { letter-spacing: -0.02em; @apply font-bold; }
 ::placeholder { color: var(--color-muted); }
-:focus-visible { outline: 2px solid var(--color-bronze); outline-offset: 1px; }
-a:not([class]) { @apply text-bronze underline; }
-.card { @apply rounded-lg border border-line bg-surface p-4; }
-.btn { @apply cursor-pointer rounded-md border border-line px-3 py-1.5 hover:bg-cream/5 disabled:opacity-50; }
-.btn-primary { @apply border-bronze bg-bronze font-medium text-bg hover:bg-bronze/85; }
-.btn-danger { @apply text-red-400; }
-.input { @apply w-full rounded-md border border-line bg-bg px-2 py-1.5; }
-table { @apply w-full text-left; }
-th { @apply border-b border-line px-2 py-2 text-xs font-medium text-muted; }
-td { @apply border-b border-line px-2 py-2 align-top; }
+:focus-visible { outline: 2px solid var(--color-bronze); outline-offset: 2px; }
+
+@layer components {
+  .btn { @apply inline-flex min-h-9 cursor-pointer items-center justify-center rounded-md bg-cream/8 px-3.5 font-medium whitespace-nowrap transition-colors hover:bg-cream/14 active:bg-cream/20 disabled:cursor-default disabled:opacity-40 disabled:hover:bg-cream/8; }
+  .btn-primary { @apply bg-bronze text-bg hover:bg-bronze/85 active:bg-bronze/70 disabled:hover:bg-bronze; }
+  .btn-danger { @apply bg-danger text-bg hover:bg-danger/85 active:bg-danger/70; }
+  .icon-btn { @apply inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted transition-colors hover:bg-cream/8 hover:text-cream disabled:cursor-default disabled:opacity-30; }
+  .link { @apply cursor-pointer text-bronze underline decoration-bronze/40 underline-offset-4 hover:decoration-bronze; }
+  .input { @apply min-h-9 w-full rounded-md border border-cream/15 bg-bg px-2.5 py-1.5 hover:border-cream/30; }
+  .code { @apply overflow-x-auto rounded-md bg-surface p-4 font-mono text-[13px] leading-relaxed; }
+
+  dialog.modal { @apply m-auto max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-lg overflow-y-auto rounded-md border border-line bg-surface p-5 text-cream md:p-6; }
+  dialog.modal .code { @apply bg-bg; }
+  dialog.modal::backdrop { background: rgb(17 19 21 / 0.8); }
+  .menu { @apply fixed m-0 min-w-44 rounded-md border border-cream/15 bg-surface p-1 text-cream; inset: auto; }
+  .menu button { @apply flex min-h-9 w-full cursor-pointer items-center rounded-md px-3 text-left hover:bg-cream/8; }
+
+  table { @apply w-full text-left; }
+  th { @apply px-3 pb-2 align-bottom font-normal whitespace-nowrap text-muted; }
+  td { @apply border-t border-line px-3 py-2.5 align-middle; }
+  th:first-child, td:first-child { @apply pl-0; }
+  th:last-child, td:last-child { @apply pr-0; }
+  th.num, td.num { @apply text-right whitespace-nowrap tabular-nums; }
+  td.act { @apply w-9 py-1 text-right; }
+  tr.row-link { @apply cursor-pointer; }
+  tr.row-link:hover td { @apply bg-cream/4; }
+
+  /* Equal columns, so stacked tables line up with each other. */
+  @media (width >= 48rem) { .aligned table { @apply table-fixed; } .aligned :is(th, td):nth-last-child(2) { @apply w-2/5; } .aligned th:last-child { @apply w-9; } }
+
+  /* Phones: each row becomes a short record instead of a clipped table. */
+  @media (width < 48rem) {
+    table, tbody { @apply block; }
+    thead { @apply sr-only; }
+    tr { @apply relative flex flex-wrap gap-x-4 gap-y-1 border-t border-line py-3; }
+    tr:has(td.act) { @apply pr-11; }
+    td, th.num, td.num { @apply border-0 p-0 text-left whitespace-normal; }
+    td:first-child { @apply basis-full font-medium; }
+    td:not(:first-child, .act) { @apply flex items-baseline gap-1.5; }
+    td:not(:first-child, .act)::before { content: attr(data-label); @apply shrink-0 text-muted; }
+    td.minor:not(:first-child, .act) { @apply hidden; }
+    td.act { @apply absolute top-1.5 right-0 w-auto; }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.modal[open], .menu:popover-open, .toast { animation: rise 140ms ease-out; }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+}
