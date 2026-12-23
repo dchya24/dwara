@@ -3,8 +3,10 @@ package store
 import (
 	"context"
 	"database/sql"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 )
@@ -57,7 +59,37 @@ const providerCols = `id,kind,name,prefix,base_url,headers_json,is_active`
 
 type scanner interface{ Scan(...any) error }
 
-func scanProvider(r scanner) (Provider, error) {
+const sealedPrefix = "enc:"
+
+func (s *Store) sealHeaders(h map[string]string) string {
+	if len(h) == 0 {
+		return "{}"
+	}
+	b, _ := json.Marshal(h)
+	if s.sealer == nil {
+		return string(b)
+	}
+	return sealedPrefix + base64.StdEncoding.EncodeToString(s.sealer.Seal(b))
+}
+
+func (s *Store) openHeaders(v string) (h map[string]string, err error) {
+	b := []byte(v)
+	if rest, ok := strings.CutPrefix(v, sealedPrefix); ok {
+		if s.sealer == nil {
+			return nil, errors.New("provider headers are encrypted and no key is set")
+		}
+		raw, err := base64.StdEncoding.DecodeString(rest)
+		if err != nil {
+			return nil, err
+		}
+		if b, err = s.sealer.Open(raw); err != nil {
+			return nil, fmt.Errorf("decrypt provider headers: %w", err)
+		}
+	}
+	return h, json.Unmarshal(b, &h)
+}
+
+func (s *Store) scanProvider(r scanner) (Provider, error) {
 	var p Provider
 	var h string
 	err := r.Scan(&p.ID, &p.Kind, &p.Name, &p.Prefix, &p.BaseURL, &h, &p.Active)
@@ -65,31 +97,28 @@ func scanProvider(r scanner) (Provider, error) {
 		return p, ErrNotFound
 	}
 	if err == nil {
-		_ = json.Unmarshal([]byte(h), &p.Headers)
+		p.Headers, err = s.openHeaders(h)
 	}
 	return p, err
 }
 
 func (s *Store) ListProviders(ctx context.Context) ([]Provider, error) {
-	return queryAll(ctx, s.DB, scanProvider, `SELECT `+providerCols+` FROM providers ORDER BY id`)
+	return queryAll(ctx, s.DB, s.scanProvider, `SELECT `+providerCols+` FROM providers ORDER BY id`)
 }
 
 func (s *Store) GetProvider(ctx context.Context, id int64) (Provider, error) {
-	return scanProvider(s.DB.QueryRowContext(ctx, `SELECT `+providerCols+` FROM providers WHERE id=?`, id))
+	return s.scanProvider(s.DB.QueryRowContext(ctx, `SELECT `+providerCols+` FROM providers WHERE id=?`, id))
 }
 
 func (s *Store) ProviderByPrefix(ctx context.Context, prefix string) (Provider, error) {
-	return scanProvider(s.DB.QueryRowContext(ctx, `SELECT `+providerCols+` FROM providers WHERE prefix=?`, prefix))
+	return s.scanProvider(s.DB.QueryRowContext(ctx, `SELECT `+providerCols+` FROM providers WHERE prefix=?`, prefix))
 }
 
 func (s *Store) SaveProvider(ctx context.Context, p *Provider) error {
-	h, _ := json.Marshal(p.Headers)
-	if p.Headers == nil {
-		h = []byte("{}")
-	}
+	h := s.sealHeaders(p.Headers)
 	if p.ID == 0 {
 		res, err := s.DB.ExecContext(ctx, `INSERT INTO providers(kind,name,prefix,base_url,headers_json,is_active) VALUES(?,?,?,?,?,?)`,
-			p.Kind, p.Name, p.Prefix, p.BaseURL, string(h), p.Active)
+			p.Kind, p.Name, p.Prefix, p.BaseURL, h, p.Active)
 		if err != nil {
 			return err
 		}
@@ -97,7 +126,7 @@ func (s *Store) SaveProvider(ctx context.Context, p *Provider) error {
 		return err
 	}
 	return affected(s.DB.ExecContext(ctx, `UPDATE providers SET kind=?,name=?,prefix=?,base_url=?,headers_json=?,is_active=? WHERE id=?`,
-		p.Kind, p.Name, p.Prefix, p.BaseURL, string(h), p.Active, p.ID))
+		p.Kind, p.Name, p.Prefix, p.BaseURL, h, p.Active, p.ID))
 }
 
 func (s *Store) DeleteProvider(ctx context.Context, id int64) error {

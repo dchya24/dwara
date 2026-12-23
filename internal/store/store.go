@@ -18,8 +18,18 @@ import (
 var migrationsFS embed.FS
 
 type Store struct {
-	DB *sql.DB
+	DB     *sql.DB
+	sealer Sealer
 }
+
+// Sealer encrypts values that may carry credentials.
+type Sealer interface {
+	Seal([]byte) []byte
+	Open([]byte) ([]byte, error)
+}
+
+// SetSealer enables encryption of provider headers; call before serving.
+func (s *Store) SetSealer(x Sealer) { s.sealer = x }
 
 // Open opens (creating if needed) <dir>/gateway.db with WAL and sane pragmas,
 // then applies pending migrations.

@@ -59,8 +59,21 @@ func (s *Store) SaveUser(ctx context.Context, u *User) error {
 		u.Username, u.PasswordHash, u.Role, u.Active, ceil, u.ID))
 }
 
+// DeleteUser also detaches the user's history: SQLite may hand the id to the
+// next account, which must not inherit usage or recorded bodies.
 func (s *Store) DeleteUser(ctx context.Context, id int64) error {
-	return affected(s.DB.ExecContext(ctx, `DELETE FROM users WHERE id=?`, id))
+	return s.Tx(ctx, func(tx *sql.Tx) error {
+		for _, q := range []string{
+			`DELETE FROM request_details WHERE usage_id IN (SELECT id FROM usage_events WHERE user_id=?)`,
+			`UPDATE usage_events SET user_id=0 WHERE user_id=?`,
+			`UPDATE usage_daily SET user_id=0 WHERE user_id=?`,
+		} {
+			if _, err := tx.ExecContext(ctx, q, id); err != nil {
+				return err
+			}
+		}
+		return affected(tx.ExecContext(ctx, `DELETE FROM users WHERE id=?`, id))
+	})
 }
 
 // ActiveAdmins counts admins other than except that can still sign in.

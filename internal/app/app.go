@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/dchya24/ai-gateway/internal/admin"
 	"github.com/dchya24/ai-gateway/internal/auth"
@@ -39,6 +40,9 @@ func New(ctx context.Context, cfg *config.Config, st store.Repository, log *slog
 	proxies, err := auth.ParseProxies(cfg.TrustedProxies)
 	if err != nil {
 		return nil, fmt.Errorf("GATEWAY_TRUSTED_PROXIES: %w", err)
+	}
+	if s, ok := st.(interface{ SetSealer(store.Sealer) }); ok {
+		s.SetSealer(box)
 	}
 	client := provider.NewClient(cfg.AllowLocalUp)
 	rec := usage.New(st, log)
@@ -116,4 +120,18 @@ func ResetPassword(ctx context.Context, st store.Repository, name string) (strin
 		return "", err
 	}
 	return pw, st.DeleteUserSessions(ctx, u.ID, "")
+}
+
+// NewServer applies the connection limits. ReadTimeout covers slow or withheld
+// request bodies; net/http lifts it once a body is consumed, so long streaming
+// responses are unaffected. There is deliberately no WriteTimeout.
+func NewServer(addr string, h http.Handler, readTimeout time.Duration) *http.Server {
+	return &http.Server{
+		Addr:              addr,
+		Handler:           h,
+		ReadHeaderTimeout: min(10*time.Second, readTimeout),
+		ReadTimeout:       readTimeout,
+		IdleTimeout:       120 * time.Second,
+		MaxHeaderBytes:    64 << 10,
+	}
 }

@@ -78,7 +78,9 @@ func deref(s *string) string {
 	return *s
 }
 
-func decodeBlocks(raw json.RawMessage) ([]canon.Block, error) {
+func decodeBlocks(raw json.RawMessage) ([]canon.Block, error) { return decodeContent(raw, false) }
+
+func decodeContent(raw json.RawMessage, nested bool) ([]canon.Block, error) {
 	if len(raw) == 0 || string(raw) == "null" {
 		return nil, nil
 	}
@@ -107,8 +109,12 @@ func decodeBlocks(raw json.RawMessage) ([]canon.Block, error) {
 		case canon.ToolUse:
 			c.ID, c.Name, c.Input = b.ID, b.Name, b.Input
 		case canon.ToolResult:
+			if nested {
+				// Recursing would re-parse the remainder at every level.
+				return nil, errors.New("tool_result cannot contain tool_result")
+			}
 			c.ToolUseID, c.IsError = b.ToolUseID, b.IsError
-			inner, err := decodeBlocks(b.Content)
+			inner, err := decodeContent(b.Content, true)
 			if err != nil {
 				return nil, err
 			}

@@ -47,12 +47,16 @@ var rules = []rule{
 // Classify maps an upstream failure to a verdict. status 0 means the request
 // never got a response. Plain client errors do not sideline the account.
 func Classify(status int, body string, retryAfter time.Duration, level int) Verdict {
+	// Checked before the text rules: these errors echo client input, which must
+	// not be able to cool down accounts shared with other users.
+	switch status {
+	case 400, 404, 413, 415, 422:
+		return Verdict{}
+	}
 	lower := strings.ToLower(body)
 	v := Verdict{Cooldown: transient}
-	matched := false
 	for _, r := range rules {
 		if (r.text != "" && strings.Contains(lower, r.text)) || (r.status != 0 && r.status == status) {
-			matched = true
 			v.Cooldown = r.cooldown
 			if r.backoff {
 				v.Level = min(level+1, levelMax)
@@ -61,9 +65,6 @@ func Classify(status int, body string, retryAfter time.Duration, level int) Verd
 			}
 			break
 		}
-	}
-	if !matched && (status == 400 || status == 404 || status == 413 || status == 415 || status == 422) {
-		return Verdict{}
 	}
 	if retryAfter > 0 {
 		v.Cooldown = min(retryAfter, retryCap)

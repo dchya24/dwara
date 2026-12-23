@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"regexp"
 	"strconv"
 	"strings"
@@ -71,6 +72,20 @@ func (s *Server) saveProvider(_ http.ResponseWriter, r *http.Request, _ Principa
 	if !prefixRe.MatchString(in.Prefix) || strings.TrimSpace(in.Name) == "" {
 		return nil, bad("name and a lowercase prefix (a-z, 0-9, -, _) are required")
 	}
+	if p.ID != 0 && (in.Kind != p.Kind || origin(in.BaseURL) != origin(p.BaseURL)) {
+		// Otherwise stored credentials would be sent to whatever host is typed.
+		cs, err := s.Store.ListConnections(r.Context(), p.ID)
+		if err != nil {
+			return nil, err
+		}
+		kept := in.Headers == nil && len(p.Headers) > 0
+		for _, v := range in.Headers {
+			kept = kept || v == masked
+		}
+		if len(cs) > 0 || kept {
+			return nil, bad("changing the kind or host requires deleting the connections and re-entering custom headers")
+		}
+	}
 	for k, v := range in.Headers {
 		if v == masked { // keep the stored value
 			in.Headers[k] = p.Headers[k]
@@ -96,6 +111,14 @@ func (s *Server) deleteProvider(_ http.ResponseWriter, r *http.Request, _ Princi
 		return nil, err
 	}
 	return nil, s.Store.DeleteProvider(r.Context(), id)
+}
+
+func origin(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return raw
+	}
+	return strings.ToLower(u.Scheme + "://" + u.Host)
 }
 
 // listUpstream fetches the model ids a connection can see; it doubles as a test.

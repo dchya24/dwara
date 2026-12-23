@@ -207,7 +207,11 @@ func Encode(r *canon.Request, sigs *Signatures) (req map[string]any, names map[s
 			continue
 		}
 		seen[n] = true
-		decls = append(decls, map[string]any{"name": n, "description": t.Description, "parameters": CleanSchema(t.Schema)})
+		params, err := CleanSchema(t.Schema)
+		if err != nil {
+			return nil, nil, fmt.Errorf("tool %s: %w", t.Name, err)
+		}
+		decls = append(decls, map[string]any{"name": n, "description": t.Description, "parameters": params})
 	}
 	if len(decls) > 0 {
 		req["tools"] = []any{map[string]any{"functionDeclarations": decls}}

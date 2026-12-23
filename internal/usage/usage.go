@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/dchya24/ai-gateway/internal/gateway"
@@ -22,6 +23,8 @@ const (
 	batchSize  = 100
 	flushEvery = time.Second
 	bodyCap    = 1 << 20
+	// maxQueuedBodies bounds the memory held by recorded bodies.
+	maxQueuedBodies = 16 << 20
 )
 
 // Retention is stored under the "retention" setting.
@@ -40,6 +43,7 @@ type Recorder struct {
 	once sync.Once
 	mu   sync.RWMutex
 	shut bool
+	held atomic.Int64 // body bytes currently queued or batched
 }
 
 func New(st store.Repository, log *slog.Logger) *Recorder {
@@ -55,9 +59,16 @@ func (r *Recorder) Record(rec gateway.Record) {
 	if r.shut {
 		return
 	}
+	n := int64(len(rec.ReqBody) + len(rec.RespBody))
+	if n > 0 && r.held.Add(n) > maxQueuedBodies {
+		// Keep the accounting, drop the bodies.
+		r.held.Add(-n)
+		rec.ReqBody, rec.RespBody, n = nil, nil, 0
+	}
 	select {
 	case r.ch <- rec:
 	default:
+		r.held.Add(-n)
 		r.log.Warn("usage queue full, dropping record")
 	}
 }
@@ -117,6 +128,11 @@ func Decompress(b []byte) (string, error) {
 }
 
 func (r *Recorder) write(batch []gateway.Record) {
+	defer func() {
+		for _, x := range batch {
+			r.held.Add(-int64(len(x.ReqBody) + len(x.RespBody)))
+		}
+	}()
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	prices, err := r.st.ListPrices(ctx)

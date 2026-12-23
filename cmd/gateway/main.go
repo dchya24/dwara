@@ -121,14 +121,7 @@ func serve(cfg *config.Config) error {
 	}
 	defer a.Recorder.Close()
 
-	srv := &http.Server{
-		Addr:              cfg.Addr,
-		Handler:           a.Handler,
-		ReadHeaderTimeout: 10 * time.Second,
-		IdleTimeout:       120 * time.Second,
-		MaxHeaderBytes:    64 << 10,
-		// No Read/WriteTimeout: streaming responses are long-lived.
-	}
+	srv := app.NewServer(cfg.Addr, a.Handler, 2*time.Minute)
 	errCh := make(chan error, 1)
 	go func() {
 		log.Info("listening", "addr", cfg.Addr, "version", version, "data_dir", cfg.DataDir)

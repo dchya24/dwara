@@ -117,3 +117,10 @@ func TestRoundTrip(t *testing.T) {
 		}
 	}
 }
+
+func TestNestedToolResultRejected(t *testing.T) {
+	body := `{"model":"m","messages":[{"role":"user","content":[{"type":"tool_result","tool_use_id":"a","content":[{"type":"tool_result","tool_use_id":"b","content":"x"}]}]}]}`
+	if _, err := anthropic.DecodeRequest([]byte(body)); err == nil {
+		t.Fatal("nested tool_result must be rejected")
+	}
+}

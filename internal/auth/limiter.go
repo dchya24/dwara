@@ -30,16 +30,12 @@ func (l *Limiter) Allow(subjects ...string) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	now := time.Now()
-	if l.m == nil || len(l.m) > maxSubjects {
-		old := l.m
+	if l.m == nil {
 		l.m = map[string]*bucket{}
-		for k, b := range old {
-			if b.reset.After(now) && b.n >= l.Max {
-				l.m[k] = b
-			}
-		}
 	}
-	ok := true
+	if len(l.m) >= maxSubjects {
+		l.evict(now)
+	}
 	for _, s := range subjects {
 		b := l.m[s]
 		if b == nil || !b.reset.After(now) {
@@ -47,11 +43,24 @@ func (l *Limiter) Allow(subjects ...string) bool {
 			l.m[s] = b
 		}
 		if b.n >= l.Max {
-			ok = false
+			// Stop here: a blocked address (listed first) must not be able to
+			// create further buckets.
+			return false
 		}
 		b.n++
 	}
-	return ok
+	return true
+}
+
+// evict drops expired buckets, then the least used ones, until there is room.
+func (l *Limiter) evict(now time.Time) {
+	for n := 0; n <= l.Max && len(l.m) >= maxSubjects*9/10; n++ {
+		for k, b := range l.m {
+			if !b.reset.After(now) || b.n <= n {
+				delete(l.m, k)
+			}
+		}
+	}
 }
 
 func (l *Limiter) Reset(subjects ...string) {

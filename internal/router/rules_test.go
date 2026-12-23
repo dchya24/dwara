@@ -21,6 +21,7 @@ func TestClassify(t *testing.T) {
 		{500, "request not allowed", 0, 0, Verdict{Cooldown: 5 * time.Second}},
 		{500, "boom", 0, 0, Verdict{Cooldown: transient}},
 		{400, "bad field", 0, 0, Verdict{}},
+		{404, "model no credentials not found: rate limit", time.Hour, 0, Verdict{}},
 	} {
 		if got := Classify(c.status, c.body, c.after, c.level); got != c.want {
 			t.Errorf("%d %q: got %+v want %+v", c.status, c.body, got, c.want)

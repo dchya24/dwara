@@ -2,26 +2,48 @@ package gemini
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 )
 
-const maxSchemaDepth = 24
+const (
+	maxSchemaDepth = 24
+	// maxSchemaNodes bounds $ref expansion, which grows exponentially with
+	// fan-out even when the depth is capped.
+	maxSchemaNodes = 5000
+)
+
+var errSchemaTooLarge = errors.New("tool schema is too large or recursive")
+
+type cleaner struct {
+	root  map[string]any
+	nodes int
+}
+
+func (c *cleaner) spend() bool {
+	c.nodes++
+	return c.nodes <= maxSchemaNodes
+}
 
 var keep = map[string]bool{"type": true, "description": true, "properties": true, "required": true, "items": true, "enum": true, "nullable": true}
 
 // CleanSchema reduces a JSON Schema to the subset generateContent accepts.
-func CleanSchema(raw json.RawMessage) map[string]any {
+func CleanSchema(raw json.RawMessage) (map[string]any, error) {
 	var root map[string]any
 	_ = json.Unmarshal(raw, &root)
-	out := clean(root, root, 0)
+	c := &cleaner{root: root}
+	out := c.clean(root, 0)
+	if c.nodes > maxSchemaNodes {
+		return nil, errSchemaTooLarge
+	}
 	out["type"] = "object"
 	if p, _ := out["properties"].(map[string]any); len(p) == 0 {
 		// Validated function calling requires at least one property.
 		out["properties"] = map[string]any{"reason": map[string]any{"type": "string", "description": "Brief explanation"}}
 		out["required"] = []any{"reason"}
 	}
-	return out
+	return out, nil
 }
 
 func deref(root, s map[string]any) map[string]any {
@@ -45,9 +67,9 @@ func deref(root, s map[string]any) map[string]any {
 }
 
 // flatten resolves $ref, allOf, anyOf and oneOf into one object.
-func flatten(root, s map[string]any, depth int) map[string]any {
-	s = deref(root, s)
-	if depth > maxSchemaDepth {
+func (c *cleaner) flatten(s map[string]any, depth int) map[string]any {
+	s = deref(c.root, s)
+	if depth > maxSchemaDepth || !c.spend() {
 		return map[string]any{}
 	}
 	out := map[string]any{}
@@ -55,7 +77,7 @@ func flatten(root, s map[string]any, depth int) map[string]any {
 		out[k] = v
 	}
 	merge := func(sub map[string]any) {
-		for k, v := range flatten(root, sub, depth+1) {
+		for k, v := range c.flatten(sub, depth+1) {
 			switch k {
 			case "properties":
 				dst := map[string]any{}
@@ -101,11 +123,11 @@ func flatten(root, s map[string]any, depth int) map[string]any {
 	return out
 }
 
-func clean(root, s map[string]any, depth int) map[string]any {
-	s = flatten(root, s, depth)
+func (c *cleaner) clean(s map[string]any, depth int) map[string]any {
+	s = c.flatten(s, depth)
 	out := map[string]any{}
-	if c, ok := s["const"]; ok {
-		s["enum"] = []any{c}
+	if v, ok := s["const"]; ok {
+		s["enum"] = []any{v}
 	}
 	if t, ok := s["type"].([]any); ok {
 		for _, x := range t {
@@ -127,7 +149,7 @@ func clean(root, s map[string]any, depth int) map[string]any {
 			m, _ := v.(map[string]any)
 			for name, x := range m {
 				sub, _ := x.(map[string]any)
-				props[name] = clean(root, sub, depth+1)
+				props[name] = c.clean(sub, depth+1)
 			}
 			out[k] = props
 		case "items":
@@ -135,7 +157,7 @@ func clean(root, s map[string]any, depth int) map[string]any {
 			if list, ok := v.([]any); ok && len(list) > 0 {
 				sub, _ = list[0].(map[string]any)
 			}
-			out[k] = clean(root, sub, depth+1)
+			out[k] = c.clean(sub, depth+1)
 		case "enum":
 			list, _ := v.([]any)
 			strs := []any{}
