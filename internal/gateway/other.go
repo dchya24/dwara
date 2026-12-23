@@ -9,11 +9,11 @@ import (
 	"slices"
 	"time"
 
-	"github.com/dchya24/ai-gateway/internal/format/anthropic"
-	"github.com/dchya24/ai-gateway/internal/format/openai"
-	"github.com/dchya24/ai-gateway/internal/provider"
-	"github.com/dchya24/ai-gateway/internal/router"
-	"github.com/dchya24/ai-gateway/internal/store"
+	"github.com/dchya24/dwara/internal/format/anthropic"
+	"github.com/dchya24/dwara/internal/format/openai"
+	"github.com/dchya24/dwara/internal/provider"
+	"github.com/dchya24/dwara/internal/router"
+	"github.com/dchya24/dwara/internal/store"
 )
 
 // ModelNames lists every name a client may request: combos, aliases and
@@ -53,7 +53,7 @@ func (s *Server) models(w http.ResponseWriter, r *http.Request, c *call) {
 	data := []any{}
 	for _, id := range ids {
 		if c.allows(id) {
-			data = append(data, map[string]any{"id": id, "object": "model", "type": "model", "display_name": id, "created": 0, "owned_by": "ai-gateway"})
+			data = append(data, map[string]any{"id": id, "object": "model", "type": "model", "display_name": id, "created": 0, "owned_by": "dwara"})
 		}
 	}
 	w.Header().Set("Content-Type", "application/json")

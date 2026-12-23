@@ -38,7 +38,7 @@ export function Usage() {
     </>}>
       <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
         {[['Request', num(s?.requests ?? 0)], ['Error', num(s?.errors ?? 0)], ['Token masuk', num((s?.in_tokens ?? 0) + (s?.cache_read_tokens ?? 0) + (s?.cache_write_tokens ?? 0))], ['Token keluar', num(s?.out_tokens ?? 0)], ['Biaya', money(s?.cost_micros ?? 0)]].map(([k, v]) => (
-          <div key={k} className="card"><p className="text-xs text-zinc-500">{k}</p><p className="text-xl font-semibold">{v}</p></div>
+          <div key={k} className="card"><p className="text-xs text-muted">{k}</p><p className="text-xl font-semibold">{v}</p></div>
         ))}
       </div>
       <div className="grid gap-2 md:grid-cols-3">
@@ -57,7 +57,7 @@ export function Usage() {
       <Card title="Riwayat">
         <Table head={['Waktu', 'Model', 'Format', 'Status', 'Latensi', 'TTFB', 'Token', 'Biaya', '']}
           rows={(history.data ?? []).map((e) => [when(e.ts), e.model, e.client_format,
-            <span className={e.status >= 400 ? 'text-red-600' : ''} title={e.error_text}>{e.status}</span>,
+            <span className={e.status >= 400 ? 'text-red-400' : ''} title={e.error_text}>{e.status}</span>,
             `${num(e.latency_ms)} ms`, `${num(e.ttfb_ms)} ms`, `${num(e.in_tokens)} / ${num(e.out_tokens)}`, money(e.cost_micros),
             <button className="btn py-0" onClick={() => setDetail(e.id)}>Detail</button>])} />
         <div className="mt-2 flex justify-end gap-1">
@@ -73,14 +73,14 @@ export function Usage() {
 
 function Detail({ id, onClose }: { id: number; onClose: () => void }) {
   const d = useGet<{ event: UsageEvent; request_body: string; response_body: string }>(`/usage/detail/${id}`)
-  const pre = 'max-h-60 overflow-auto whitespace-pre-wrap break-all rounded bg-zinc-100 p-2 text-xs dark:bg-zinc-800'
+  const pre = 'max-h-60 overflow-auto whitespace-pre-wrap break-all rounded bg-bg p-2 text-xs'
   return (
     <Modal title={`Request #${id}`} onClose={onClose}>
       {d.data && <div className="space-y-2">
         <p>{d.data.event.model} · {d.data.event.endpoint} · {d.data.event.status}</p>
-        {d.data.event.error_text && <p className="text-red-600">{d.data.event.error_text}</p>}
-        <p className="text-xs text-zinc-500">Request</p><pre className={pre}>{d.data.request_body || 'tidak disimpan'}</pre>
-        <p className="text-xs text-zinc-500">Response</p><pre className={pre}>{d.data.response_body || 'tidak disimpan'}</pre>
+        {d.data.event.error_text && <p className="text-red-400">{d.data.event.error_text}</p>}
+        <p className="text-xs text-muted">Request</p><pre className={pre}>{d.data.request_body || 'tidak disimpan'}</pre>
+        <p className="text-xs text-muted">Response</p><pre className={pre}>{d.data.response_body || 'tidak disimpan'}</pre>
       </div>}
       <div className="mt-3 flex justify-end"><button className="btn" onClick={onClose}>Tutup</button></div>
     </Modal>

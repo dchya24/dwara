@@ -15,55 +15,55 @@ import (
 type Config struct {
 	Addr           string        // listen address, e.g. ":20128"
 	DataDir        string        // directory for the SQLite file
-	Secret         string        // GATEWAY_SECRET: encrypts upstream secrets, signs sessions
-	Production     bool          // GATEWAY_ENV=production
-	TrustedProxies []string      // GATEWAY_TRUSTED_PROXIES: CIDRs/IPs allowed to set X-Forwarded-For
+	Secret         string        // DWARA_SECRET: encrypts upstream secrets, signs sessions
+	Production     bool          // DWARA_ENV=production
+	TrustedProxies []string      // DWARA_TRUSTED_PROXIES: CIDRs/IPs allowed to set X-Forwarded-For
 	LogLevel       string        // debug|info|warn|error
 	ShutdownGrace  time.Duration // graceful shutdown timeout
-	AdminToken     string        // GATEWAY_ADMIN_TOKEN: bootstrap token for the admin API
-	AllowLocalUp   bool          // GATEWAY_ALLOW_LOCAL_UPSTREAM=1: allow loopback/private upstream hosts
+	AdminToken     string        // DWARA_ADMIN_TOKEN: bootstrap token for the admin API
+	AllowLocalUp   bool          // DWARA_ALLOW_LOCAL_UPSTREAM=1: allow loopback/private upstream hosts
 	MaxBodyBytes   int64         // request body cap
 	// Per API key guards; 0 means unlimited.
 	KeyMaxConcurrent, KeyRatePerMinute int
-	// GATEWAY_ANTIGRAVITY_CLIENT_ID / _CLIENT_SECRET / _USER_AGENT
+	// DWARA_ANTIGRAVITY_CLIENT_ID / _CLIENT_SECRET / _USER_AGENT
 	AntigravityClientID, AntigravityClientSecret, AntigravityUserAgent string
 }
 
 func Load() (*Config, error) {
-	if path := os.Getenv("GATEWAY_CONFIG"); path != "" {
+	if path := os.Getenv("DWARA_CONFIG"); path != "" {
 		if err := loadFile(path); err != nil {
-			return nil, fmt.Errorf("GATEWAY_CONFIG: %w", err)
+			return nil, fmt.Errorf("DWARA_CONFIG: %w", err)
 		}
 	}
 	c := &Config{
-		Addr:                    getenv("GATEWAY_ADDR", ":20128"),
-		DataDir:                 getenv("GATEWAY_DATA_DIR", "./data"),
-		Secret:                  os.Getenv("GATEWAY_SECRET"),
-		Production:              strings.EqualFold(os.Getenv("GATEWAY_ENV"), "production"),
-		LogLevel:                getenv("GATEWAY_LOG_LEVEL", "info"),
+		Addr:                    getenv("DWARA_ADDR", ":20128"),
+		DataDir:                 getenv("DWARA_DATA_DIR", "./data"),
+		Secret:                  os.Getenv("DWARA_SECRET"),
+		Production:              strings.EqualFold(os.Getenv("DWARA_ENV"), "production"),
+		LogLevel:                getenv("DWARA_LOG_LEVEL", "info"),
 		ShutdownGrace:           15 * time.Second,
-		AdminToken:              os.Getenv("GATEWAY_ADMIN_TOKEN"),
-		AllowLocalUp:            os.Getenv("GATEWAY_ALLOW_LOCAL_UPSTREAM") == "1",
+		AdminToken:              os.Getenv("DWARA_ADMIN_TOKEN"),
+		AllowLocalUp:            os.Getenv("DWARA_ALLOW_LOCAL_UPSTREAM") == "1",
 		MaxBodyBytes:            32 << 20,
-		AntigravityClientID:     os.Getenv("GATEWAY_ANTIGRAVITY_CLIENT_ID"),
-		AntigravityClientSecret: os.Getenv("GATEWAY_ANTIGRAVITY_CLIENT_SECRET"),
-		AntigravityUserAgent:    os.Getenv("GATEWAY_ANTIGRAVITY_USER_AGENT"),
+		AntigravityClientID:     os.Getenv("DWARA_ANTIGRAVITY_CLIENT_ID"),
+		AntigravityClientSecret: os.Getenv("DWARA_ANTIGRAVITY_CLIENT_SECRET"),
+		AntigravityUserAgent:    os.Getenv("DWARA_ANTIGRAVITY_USER_AGENT"),
 	}
-	if v := os.Getenv("GATEWAY_TRUSTED_PROXIES"); v != "" {
+	if v := os.Getenv("DWARA_TRUSTED_PROXIES"); v != "" {
 		for _, p := range strings.Split(v, ",") {
 			if p = strings.TrimSpace(p); p != "" {
 				c.TrustedProxies = append(c.TrustedProxies, p)
 			}
 		}
 	}
-	if v := os.Getenv("GATEWAY_SHUTDOWN_GRACE"); v != "" {
+	if v := os.Getenv("DWARA_SHUTDOWN_GRACE"); v != "" {
 		n, err := strconv.Atoi(v)
 		if err != nil || n < 0 {
-			return nil, fmt.Errorf("GATEWAY_SHUTDOWN_GRACE must be seconds >= 0, got %q", v)
+			return nil, fmt.Errorf("DWARA_SHUTDOWN_GRACE must be seconds >= 0, got %q", v)
 		}
 		c.ShutdownGrace = time.Duration(n) * time.Second
 	}
-	for name, dst := range map[string]*int{"GATEWAY_KEY_MAX_CONCURRENT": &c.KeyMaxConcurrent, "GATEWAY_KEY_RATE_PER_MINUTE": &c.KeyRatePerMinute} {
+	for name, dst := range map[string]*int{"DWARA_KEY_MAX_CONCURRENT": &c.KeyMaxConcurrent, "DWARA_KEY_RATE_PER_MINUTE": &c.KeyRatePerMinute} {
 		if v := os.Getenv(name); v != "" {
 			n, err := strconv.Atoi(v)
 			if err != nil || n < 0 {
@@ -73,7 +73,7 @@ func Load() (*Config, error) {
 		}
 	}
 	if c.Production && len(c.Secret) < 32 {
-		return nil, fmt.Errorf("GATEWAY_SECRET (>= 32 chars) is required when GATEWAY_ENV=production")
+		return nil, fmt.Errorf("DWARA_SECRET (>= 32 chars) is required when DWARA_ENV=production")
 	}
 	return c, nil
 }
@@ -86,7 +86,7 @@ func getenv(k, def string) string {
 }
 
 // EnsureSecret fills Secret from <DataDir>/secret.key (created on first run)
-// when GATEWAY_SECRET is not set. Production requires the env var instead.
+// when DWARA_SECRET is not set. Production requires the env var instead.
 func (c *Config) EnsureSecret() error {
 	if c.Secret != "" {
 		return nil
@@ -120,8 +120,8 @@ func loadFile(path string) error {
 		}
 		k, v, ok := strings.Cut(line, "=")
 		k = strings.TrimSpace(k)
-		if !ok || !strings.HasPrefix(k, "GATEWAY_") {
-			return fmt.Errorf("line %d: expected GATEWAY_NAME=value", i+1)
+		if !ok || !strings.HasPrefix(k, "DWARA_") {
+			return fmt.Errorf("line %d: expected DWARA_NAME=value", i+1)
 		}
 		if _, set := os.LookupEnv(k); !set {
 			os.Setenv(k, strings.Trim(strings.TrimSpace(v), `"'`))

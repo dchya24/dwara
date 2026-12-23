@@ -9,11 +9,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dchya24/ai-gateway/internal/canon"
-	"github.com/dchya24/ai-gateway/internal/format/anthropic"
-	"github.com/dchya24/ai-gateway/internal/format/gemini"
-	"github.com/dchya24/ai-gateway/internal/format/openai"
-	"github.com/dchya24/ai-gateway/internal/format/responses"
+	"github.com/dchya24/dwara/internal/canon"
+	"github.com/dchya24/dwara/internal/format/anthropic"
+	"github.com/dchya24/dwara/internal/format/gemini"
+	"github.com/dchya24/dwara/internal/format/openai"
+	"github.com/dchya24/dwara/internal/format/responses"
 )
 
 var update = flag.Bool("update", false, "rewrite golden files")

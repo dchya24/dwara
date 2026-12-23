@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dchya24/ai-gateway/internal/format/sse"
+	"github.com/dchya24/dwara/internal/format/sse"
 )
 
 const start = `{"id":"c1","model":"m","choices":[{"index":0,"delta":{"content":"par"}}]}`

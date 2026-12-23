@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, useAction, useGet, type Quota, type User } from '../api'
 import { useUser } from '../main'
-import { Card, Confirm, FormModal, Page, Table, when, type Field, type Values } from '../ui'
+import { Card, Confirm, FormModal, Page, Table, when, type Field, type Values, Status } from '../ui'
 
 export function QuotaPage() {
   const q = useGet<Quota[]>('/quota', 30_000)
@@ -12,8 +12,8 @@ export function QuotaPage() {
         <Table head={['Akun', 'Grup model', 'Sisa', 'Reset', 'Diperiksa']}
           rows={(q.data ?? []).map((r) => [r.connection, r.model_group,
             <div className="flex items-center gap-2">
-              <div className="h-2 w-32 rounded bg-zinc-200 dark:bg-zinc-700">
-                <div className="h-2 rounded bg-indigo-500" style={{ width: `${r.remaining_fraction * 100}%` }} />
+              <div className="h-2 w-32 rounded bg-bg">
+                <div className="h-2 rounded bg-signal" style={{ width: `${r.remaining_fraction * 100}%` }} />
               </div>{Math.round(r.remaining_fraction * 100)}%
             </div>, when(r.reset_at), when(r.polled_at)])} />
       </Card>
@@ -41,7 +41,7 @@ export function Users() {
     <Page title="Users" actions={<button className="btn btn-primary" onClick={() => setEdit('new')}>Tambah user</button>}>
       <Card>
         <Table head={['Username', 'Role', 'Batas model', 'Status', '']}
-          rows={(users.data ?? []).map((u) => [u.username, u.role, u.role === 'viewer' ? u.model_ceiling.join(', ') || 'semua' : '—', u.is_active ? 'aktif' : 'nonaktif',
+          rows={(users.data ?? []).map((u) => [u.username, u.role, u.role === 'viewer' ? u.model_ceiling.join(', ') || 'semua' : '—', <Status on={u.is_active}>{u.is_active ? 'aktif' : 'nonaktif'}</Status>,
             <div className="flex justify-end gap-1">
               <button className="btn" onClick={() => setEdit(u)}>Ubah</button>
               <Confirm what={u.username} onYes={() => del.mutate(u.id)} />
@@ -60,7 +60,7 @@ export function Profile() {
       <Card>
         <p className="mb-2">{me.username} · {me.role}</p>
         <button className="btn" onClick={() => setOpen(true)}>Ganti password</button>
-        <p className="mt-2 text-zinc-500">API key milik Anda ada di halaman Endpoint & Keys.</p>
+        <p className="mt-2 text-muted">API key milik Anda ada di halaman Endpoint & Keys.</p>
       </Card>
       {open && <FormModal title="Ganti password" fields={[
         { name: 'current_password', label: 'Password sekarang', type: 'password', required: true },

@@ -1,4 +1,4 @@
-# ai-gateway — Rencana Pembuatan
+# dwara — Rencana Pembuatan
 
 Rewrite dari nol dari 9Router (`/Works/Development/self-project/9router`), dengan hanya fitur yang dipakai.
 Backend **Go**, frontend **TypeScript (Vite + React)**, dashboard di-embed ke satu binary.
@@ -69,8 +69,8 @@ Klien (OpenAI / Claude Code / Codex)
 
 ### Struktur repo
 ```
-ai-gateway/
-  cmd/gateway/main.go
+dwara/
+  cmd/dwara/main.go
   internal/
     config/            env + file config, default aman
     gateway/           handler /v1/*, middleware, SSE writer
@@ -141,7 +141,7 @@ antigravity_quota(connection_id, model_group, remaining_fraction, reset_at, poll
 ```
 
 Catatan:
-- Secret tidak disimpan plaintext; kunci enkripsi dari `GATEWAY_SECRET` (wajib di produksi).
+- Secret tidak disimpan plaintext; kunci enkripsi dari `DWARA_SECRET` (wajib di produksi).
 - API key klien disimpan **hash**; hanya prefix yang tampil lagi. (9Router menyimpan key utuh — perbaikan.)
 - `request_details` default **mati** dan di-kompres; retention terpisah.
 
@@ -254,12 +254,12 @@ Risiko: ini API tidak resmi dan bisa berubah tanpa pemberitahuan; isolasi dalam 
 
 ## 8. Keamanan
 
-- Default aman: tidak ada password awal tetap; saat pertama jalan, **wizard/CLI membuat admin** (atau password acak dicetak sekali). `GATEWAY_SECRET` wajib di mode produksi.
-- API key: format `agw-<random 32B base32>`, disimpan hash (SHA-256 + pepper), dibandingkan constant-time.
+- Default aman: tidak ada password awal tetap; saat pertama jalan, **wizard/CLI membuat admin** (atau password acak dicetak sekali). `DWARA_SECRET` wajib di mode produksi.
+- API key: format `dw-<random 32B base32>`, disimpan hash (SHA-256 + pepper), dibandingkan constant-time.
 - **Key hanya lewat header** (`Authorization: Bearer`, `x-api-key`). Tidak menerima `?key=` (kelemahan di 9Router).
 - Sesi dashboard: cookie `HttpOnly; SameSite=Lax; Secure` (otomatis bila HTTPS), CSRF token untuk method mutasi.
 - Password: argon2id (atau bcrypt cost ≥ 12). Login limiter per IP + per username.
-- IP klien: hanya percaya `X-Forwarded-For` dari daftar proxy tepercaya yang dikonfigurasi (`GATEWAY_TRUSTED_PROXIES`).
+- IP klien: hanya percaya `X-Forwarded-For` dari daftar proxy tepercaya yang dikonfigurasi (`DWARA_TRUSTED_PROXIES`).
 - Secret upstream dienkripsi AES-256-GCM; tidak pernah ada di log atau respons API (hanya mask).
 - Log: redaksi header `authorization`, `x-api-key`, dan body bila `request_details` aktif.
 - SSRF: `base_url` provider custom divalidasi (blokir link-local/metadata; opsi izinkan localhost untuk Ollama dsb. lewat setting eksplisit).
@@ -351,7 +351,7 @@ Total kasar: **8–10 minggu kerja paruh waktu**; Fase 1–3 sudah cukup untuk m
 
 | # | Topik | Keputusan |
 |---|---|---|
-| 1 | Modul / lisensi | `github.com/dchya24/ai-gateway`; lisensi **MIT**; repo GitHub dibiarkan kosong dulu |
+| 1 | Modul / lisensi | `github.com/dchya24/dwara`; lisensi **MIT**; repo GitHub dibiarkan kosong dulu |
 | 2 | `/v1/embeddings` | **Masuk scope** (pass-through ke provider OpenAI-compat; Fase 1) |
 | 3 | Responses API | **Stateless**; `previous_response_id` dijawab 400 yang jelas |
 | 4 | `request_details` | Versi sederhana di Fase 4, **default mati**, per-key / sementara, retention pendek (7 hari), terkompresi |

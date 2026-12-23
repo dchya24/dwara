@@ -1,12 +1,31 @@
+@import "@fontsource-variable/inter";
 @import "tailwindcss";
 
-:root { color-scheme: light dark; }
-body { @apply bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100 text-sm; }
-.card { @apply rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900; }
-.btn { @apply cursor-pointer rounded-md border border-zinc-300 px-3 py-1.5 hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:hover:bg-zinc-800; }
-.btn-primary { @apply border-indigo-600 bg-indigo-600 text-white hover:bg-indigo-500 dark:hover:bg-indigo-500; }
-.btn-danger { @apply text-red-600 dark:text-red-400; }
-.input { @apply w-full rounded-md border border-zinc-300 bg-transparent px-2 py-1.5 dark:border-zinc-700 dark:bg-zinc-900; }
+/* dwara "Modern Heritage Tech": dark only. Source of truth:
+   docs/panduan_desain_brand_dwara_agent_harness_guide.md */
+@theme {
+  --color-bg: #111315;      /* Andesite Charcoal */
+  --color-surface: #1C1F24; /* Temple Slate */
+  --color-line: rgba(242, 239, 233, 0.08);
+  --color-bronze: #C89B54;  /* Gilded Bronze: brand, primary actions */
+  --color-signal: #2DD4BF;  /* Gateway Teal: active, healthy, data flow only */
+  --color-cream: #F2EFE9;   /* Lontar Cream */
+  --color-muted: #8E959E;   /* Ash Stone */
+  --font-sans: 'Inter Variable', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+:root { color-scheme: dark; accent-color: var(--color-bronze); }
+body { @apply bg-bg text-cream font-sans text-sm; }
+h1, .wordmark { letter-spacing: -0.02em; @apply font-bold; }
+::placeholder { color: var(--color-muted); }
+:focus-visible { outline: 2px solid var(--color-bronze); outline-offset: 1px; }
+a:not([class]) { @apply text-bronze underline; }
+.card { @apply rounded-lg border border-line bg-surface p-4; }
+.btn { @apply cursor-pointer rounded-md border border-line px-3 py-1.5 hover:bg-cream/5 disabled:opacity-50; }
+.btn-primary { @apply border-bronze bg-bronze font-medium text-bg hover:bg-bronze/85; }
+.btn-danger { @apply text-red-400; }
+.input { @apply w-full rounded-md border border-line bg-bg px-2 py-1.5; }
 table { @apply w-full text-left; }
-th { @apply border-b border-zinc-200 px-2 py-2 text-xs font-medium text-zinc-500 dark:border-zinc-800; }
-td { @apply border-b border-zinc-100 px-2 py-2 align-top dark:border-zinc-800/60; }
+th { @apply border-b border-line px-2 py-2 text-xs font-medium text-muted; }
+td { @apply border-b border-line px-2 py-2 align-top; }

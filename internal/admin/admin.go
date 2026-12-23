@@ -13,10 +13,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/dchya24/ai-gateway/internal/auth"
-	"github.com/dchya24/ai-gateway/internal/crypt"
-	"github.com/dchya24/ai-gateway/internal/obs"
-	"github.com/dchya24/ai-gateway/internal/store"
+	"github.com/dchya24/dwara/internal/auth"
+	"github.com/dchya24/dwara/internal/crypt"
+	"github.com/dchya24/dwara/internal/obs"
+	"github.com/dchya24/dwara/internal/store"
 )
 
 type Options struct {
@@ -45,7 +45,7 @@ func New(o Options) *Server {
 }
 
 const (
-	cookieName  = "agw_session"
+	cookieName  = "dwara_session"
 	sessionLife = 7 * 24 * time.Hour
 	maxBody     = 1 << 20
 )

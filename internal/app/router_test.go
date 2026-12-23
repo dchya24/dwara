@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/dchya24/ai-gateway/internal/router"
+	"github.com/dchya24/dwara/internal/router"
 )
 
 func TestStickyRoundRobin(t *testing.T) {

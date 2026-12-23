@@ -8,9 +8,9 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/dchya24/ai-gateway/internal/crypt"
-	"github.com/dchya24/ai-gateway/internal/router"
-	"github.com/dchya24/ai-gateway/internal/store"
+	"github.com/dchya24/dwara/internal/crypt"
+	"github.com/dchya24/dwara/internal/router"
+	"github.com/dchya24/dwara/internal/store"
 )
 
 // Record describes one finished data-plane request for usage accounting.

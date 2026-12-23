@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/dchya24/ai-gateway/internal/canon"
-	"github.com/dchya24/ai-gateway/internal/format/openai"
-	"github.com/dchya24/ai-gateway/internal/format/sse"
+	"github.com/dchya24/dwara/internal/canon"
+	"github.com/dchya24/dwara/internal/format/openai"
+	"github.com/dchya24/dwara/internal/format/sse"
 )
 
 var ErrStateful = errors.New("previous_response_id is not supported: this gateway is stateless, send the full input instead")

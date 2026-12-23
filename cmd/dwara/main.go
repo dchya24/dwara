@@ -11,11 +11,11 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/dchya24/ai-gateway/internal/app"
-	"github.com/dchya24/ai-gateway/internal/config"
-	"github.com/dchya24/ai-gateway/internal/obs"
-	"github.com/dchya24/ai-gateway/internal/store"
-	"github.com/dchya24/ai-gateway/web"
+	"github.com/dchya24/dwara/internal/app"
+	"github.com/dchya24/dwara/internal/config"
+	"github.com/dchya24/dwara/internal/obs"
+	"github.com/dchya24/dwara/internal/store"
+	"github.com/dchya24/dwara/web"
 )
 
 var version = "dev" // set with -ldflags "-X main.version=..."

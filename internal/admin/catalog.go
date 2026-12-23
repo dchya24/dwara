@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/dchya24/ai-gateway/internal/provider"
-	"github.com/dchya24/ai-gateway/internal/store"
+	"github.com/dchya24/dwara/internal/provider"
+	"github.com/dchya24/dwara/internal/store"
 )
 
 var prefixRe = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,31}$`)
@@ -127,7 +127,7 @@ func (s *Server) listUpstream(ctx context.Context, p store.Provider, c store.Con
 	if len(c.SecretEnc) > 0 {
 		b, err := s.Box.Open(c.SecretEnc)
 		if err != nil {
-			return nil, fmt.Errorf("cannot decrypt the stored key (did GATEWAY_SECRET change?)")
+			return nil, fmt.Errorf("cannot decrypt the stored key (did DWARA_SECRET change?)")
 		}
 		secret = string(b)
 	}

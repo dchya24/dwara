@@ -19,8 +19,8 @@ jobs:
           mkdir out
           for arch in amd64 arm64; do
             CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath \
-              -ldflags "-s -w -X main.version=${GITHUB_REF_NAME}" -o out/gateway-linux-$arch ./cmd/gateway
+              -ldflags "-s -w -X main.version=${GITHUB_REF_NAME}" -o out/dwara-linux-$arch ./cmd/dwara
           done
-          cd out && sha256sum gateway-* > SHA256SUMS
+          cd out && sha256sum dwara-* > SHA256SUMS
       - run: gh release create "$GITHUB_REF_NAME" out/* --generate-notes
         env: { GH_TOKEN: "${{ github.token }}" }

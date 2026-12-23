@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/dchya24/ai-gateway/internal/store"
+	"github.com/dchya24/dwara/internal/store"
 )
 
 const (

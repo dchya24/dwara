@@ -1,17 +1,17 @@
 services:
-  gateway:
+  dwara:
     build: .
     # Bound to loopback; put a TLS reverse proxy in front before exposing it.
     ports: ["127.0.0.1:20128:20128"]
     environment:
-      GATEWAY_SECRET: ${GATEWAY_SECRET:?set GATEWAY_SECRET to >= 32 random chars}
-      # GATEWAY_TRUSTED_PROXIES: 172.16.0.0/12
-      # GATEWAY_ANTIGRAVITY_CLIENT_ID:
-      # GATEWAY_ANTIGRAVITY_CLIENT_SECRET:
-    volumes: ["gateway-data:/data"]
+      DWARA_SECRET: ${DWARA_SECRET:?set DWARA_SECRET to >= 32 random chars}
+      # DWARA_TRUSTED_PROXIES: 172.16.0.0/12
+      # DWARA_ANTIGRAVITY_CLIENT_ID:
+      # DWARA_ANTIGRAVITY_CLIENT_SECRET:
+    volumes: ["dwara-data:/data"]
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     restart: unless-stopped
 volumes:
-  gateway-data:
+  dwara-data:

@@ -1,8 +1,8 @@
 openapi: 3.0.3
-info: {title: ai-gateway admin API, version: "1"}
+info: {title: dwara admin API, version: "1"}
 components:
   securitySchemes:
-    session: {type: apiKey, in: cookie, name: agw_session}
+    session: {type: apiKey, in: cookie, name: dwara_session}
     token: {type: http, scheme: bearer}
   schemas:
     User:

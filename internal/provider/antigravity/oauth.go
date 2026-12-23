@@ -12,8 +12,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/dchya24/ai-gateway/internal/auth"
-	"github.com/dchya24/ai-gateway/internal/store"
+	"github.com/dchya24/dwara/internal/auth"
+	"github.com/dchya24/dwara/internal/store"
 )
 
 const (
@@ -40,7 +40,7 @@ type connExtra struct {
 	ExpiresAt time.Time `json:"expires_at"`
 }
 
-var errNoClient = errors.New("set GATEWAY_ANTIGRAVITY_CLIENT_ID and GATEWAY_ANTIGRAVITY_CLIENT_SECRET to use Antigravity")
+var errNoClient = errors.New("set DWARA_ANTIGRAVITY_CLIENT_ID and DWARA_ANTIGRAVITY_CLIENT_SECRET to use Antigravity")
 
 // AuthURL starts a sign-in and returns the Google URL to open.
 func (s *Service) AuthURL() (string, string, error) {
@@ -208,7 +208,7 @@ func (s *Service) AccessToken(ctx context.Context, id int64, force bool) (string
 	}
 	plain, err := s.box.Open(c.SecretEnc)
 	if err != nil {
-		return "", errors.New("cannot decrypt the stored token (did GATEWAY_SECRET change?)")
+		return "", errors.New("cannot decrypt the stored token (did DWARA_SECRET change?)")
 	}
 	var t tokens
 	var x connExtra

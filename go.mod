@@ -1,4 +1,4 @@
-module github.com/dchya24/ai-gateway
+module github.com/dchya24/dwara
 
 go 1.27.4
 

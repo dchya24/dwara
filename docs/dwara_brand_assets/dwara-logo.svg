@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 128" width="420" height="128" fill="none">
+  <rect width="420" height="128" rx="16" fill="#111315"/>
+  <!-- Icon -->
+  <g transform="translate(24, 0)">
+    <path d="M52 100V28L46 32V42H40V50H36V58H32V100H52Z" stroke="#C89B54" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M32 90H52M32 78H52M36 58H52M40 50H52M46 42H52" stroke="#C89B54" stroke-width="2" stroke-linecap="round"/>
+    <path d="M76 100V28L82 32V42H88V50H92V58H96V100H76Z" stroke="#C89B54" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M76 90H96M76 78H96M76 58H92M76 50H88M76 42H82" stroke="#C89B54" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="64" cy="64" r="3" fill="#2DD4BF"/>
+  </g>
+  <!-- Wordmark -->
+  <text x="148" y="76" font-family="Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="60" font-weight="700" fill="#F2EFE9" letter-spacing="-1.5">dwara</text>
+  <!-- Tagline -->
+  <text x="150" y="98" font-family="Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="14" font-weight="400" fill="#8E959E">One gateway to every intelligence.</text>
+</svg>

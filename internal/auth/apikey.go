@@ -8,10 +8,10 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/dchya24/ai-gateway/internal/crypt"
+	"github.com/dchya24/dwara/internal/crypt"
 )
 
-const keyPrefix = "agw-"
+const keyPrefix = "dw-"
 
 // GenerateKey returns a new plaintext key and its display prefix.
 func GenerateKey() (key, display string) {

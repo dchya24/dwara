@@ -12,13 +12,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/dchya24/ai-gateway/internal/canon"
-	"github.com/dchya24/ai-gateway/internal/format/anthropic"
-	"github.com/dchya24/ai-gateway/internal/format/openai"
-	"github.com/dchya24/ai-gateway/internal/format/responses"
-	"github.com/dchya24/ai-gateway/internal/provider"
-	"github.com/dchya24/ai-gateway/internal/router"
-	"github.com/dchya24/ai-gateway/internal/store"
+	"github.com/dchya24/dwara/internal/canon"
+	"github.com/dchya24/dwara/internal/format/anthropic"
+	"github.com/dchya24/dwara/internal/format/openai"
+	"github.com/dchya24/dwara/internal/format/responses"
+	"github.com/dchya24/dwara/internal/provider"
+	"github.com/dchya24/dwara/internal/router"
+	"github.com/dchya24/dwara/internal/store"
 )
 
 const respCapture = 1 << 20

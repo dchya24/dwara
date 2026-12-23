@@ -1,6 +1,6 @@
 // Command loadtest measures proxy overhead and memory against a fake upstream.
 //
-//	go run ./scripts/loadtest -bin ./bin/gateway
+//	go run ./scripts/loadtest -bin ./bin/dwara
 package main
 
 import (
@@ -82,7 +82,7 @@ func run(c *http.Client, url, key, body string, n, conc int) (p50, p95 time.Dura
 }
 
 func main() {
-	bin := flag.String("bin", "./bin/gateway", "gateway binary")
+	bin := flag.String("bin", "./bin/dwara", "gateway binary")
 	n := flag.Int("n", 4000, "requests")
 	conc := flag.Int("c", 20, "concurrency")
 	flag.Parse()
@@ -98,15 +98,15 @@ func main() {
 	}))
 	defer up.Close()
 
-	dir, err := os.MkdirTemp("", "agw-load")
+	dir, err := os.MkdirTemp("", "dwara-load")
 	if err != nil {
 		log.Fatal(err)
 	}
 	defer os.RemoveAll(dir)
 	addr := freeAddr()
 	cmd := exec.Command(*bin)
-	cmd.Env = append(os.Environ(), "GATEWAY_ADDR="+addr, "GATEWAY_DATA_DIR="+dir, "GATEWAY_ADMIN_TOKEN="+token,
-		"GATEWAY_ALLOW_LOCAL_UPSTREAM=1", "GATEWAY_LOG_LEVEL=warn")
+	cmd.Env = append(os.Environ(), "DWARA_ADDR="+addr, "DWARA_DATA_DIR="+dir, "DWARA_ADMIN_TOKEN="+token,
+		"DWARA_ALLOW_LOCAL_UPSTREAM=1", "DWARA_LOG_LEVEL=warn")
 	if err := cmd.Start(); err != nil {
 		log.Fatal(err)
 	}

@@ -6,8 +6,8 @@ import (
 	"io"
 	"strings"
 
-	"github.com/dchya24/ai-gateway/internal/canon"
-	"github.com/dchya24/ai-gateway/internal/format/sse"
+	"github.com/dchya24/dwara/internal/canon"
+	"github.com/dchya24/dwara/internal/format/sse"
 )
 
 type wireUsage struct {

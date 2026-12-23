@@ -18,11 +18,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/dchya24/ai-gateway/internal/auth"
-	"github.com/dchya24/ai-gateway/internal/canon"
-	"github.com/dchya24/ai-gateway/internal/crypt"
-	"github.com/dchya24/ai-gateway/internal/format/gemini"
-	"github.com/dchya24/ai-gateway/internal/store"
+	"github.com/dchya24/dwara/internal/auth"
+	"github.com/dchya24/dwara/internal/canon"
+	"github.com/dchya24/dwara/internal/crypt"
+	"github.com/dchya24/dwara/internal/format/gemini"
+	"github.com/dchya24/dwara/internal/store"
 )
 
 const Kind = "antigravity"

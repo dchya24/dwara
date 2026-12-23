@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/dchya24/ai-gateway/internal/store"
+	"github.com/dchya24/dwara/internal/store"
 )
 
 func TestOrderRotatesAndSkipsExhausted(t *testing.T) {

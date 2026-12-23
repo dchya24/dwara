@@ -6,7 +6,7 @@ import (
 	"errors"
 	"regexp"
 
-	"github.com/dchya24/ai-gateway/internal/canon"
+	"github.com/dchya24/dwara/internal/canon"
 )
 
 const defaultMaxTokens = 8192

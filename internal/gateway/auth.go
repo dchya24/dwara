@@ -8,9 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/dchya24/ai-gateway/internal/auth"
-	"github.com/dchya24/ai-gateway/internal/format/sse"
-	"github.com/dchya24/ai-gateway/internal/store"
+	"github.com/dchya24/dwara/internal/auth"
+	"github.com/dchya24/dwara/internal/format/sse"
+	"github.com/dchya24/dwara/internal/store"
 )
 
 type clientFormat string

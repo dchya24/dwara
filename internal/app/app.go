@@ -10,17 +10,17 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/dchya24/ai-gateway/internal/admin"
-	"github.com/dchya24/ai-gateway/internal/auth"
-	"github.com/dchya24/ai-gateway/internal/config"
-	"github.com/dchya24/ai-gateway/internal/crypt"
-	"github.com/dchya24/ai-gateway/internal/gateway"
-	"github.com/dchya24/ai-gateway/internal/obs"
-	"github.com/dchya24/ai-gateway/internal/provider"
-	"github.com/dchya24/ai-gateway/internal/provider/antigravity"
-	"github.com/dchya24/ai-gateway/internal/router"
-	"github.com/dchya24/ai-gateway/internal/store"
-	"github.com/dchya24/ai-gateway/internal/usage"
+	"github.com/dchya24/dwara/internal/admin"
+	"github.com/dchya24/dwara/internal/auth"
+	"github.com/dchya24/dwara/internal/config"
+	"github.com/dchya24/dwara/internal/crypt"
+	"github.com/dchya24/dwara/internal/gateway"
+	"github.com/dchya24/dwara/internal/obs"
+	"github.com/dchya24/dwara/internal/provider"
+	"github.com/dchya24/dwara/internal/provider/antigravity"
+	"github.com/dchya24/dwara/internal/router"
+	"github.com/dchya24/dwara/internal/store"
+	"github.com/dchya24/dwara/internal/usage"
 )
 
 type App struct {
@@ -39,7 +39,7 @@ func New(ctx context.Context, cfg *config.Config, st store.Repository, log *slog
 	}
 	proxies, err := auth.ParseProxies(cfg.TrustedProxies)
 	if err != nil {
-		return nil, fmt.Errorf("GATEWAY_TRUSTED_PROXIES: %w", err)
+		return nil, fmt.Errorf("DWARA_TRUSTED_PROXIES: %w", err)
 	}
 	if s, ok := st.(interface{ SetSealer(store.Sealer) }); ok {
 		s.SetSealer(box)

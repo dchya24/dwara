@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/dchya24/ai-gateway/internal/router"
-	"github.com/dchya24/ai-gateway/internal/store"
+	"github.com/dchya24/dwara/internal/router"
+	"github.com/dchya24/dwara/internal/store"
 )
 
 const errorBodyCap = 64 << 10

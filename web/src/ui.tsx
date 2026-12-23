@@ -1,5 +1,24 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 
+/** The gate mark and lowercase wordmark. */
+export function Brand() {
+  return (
+    <span className="flex items-center gap-2">
+      <img src="/favicon.svg" alt="" className="size-8" />
+      <span className="wordmark text-xl">dwara</span>
+    </span>
+  )
+}
+
+/** Teal is reserved for things that are actually live. */
+export function Status({ on, children }: { on: boolean; children: ReactNode }) {
+  return (
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap ${on ? 'text-signal' : 'text-muted'}`}>
+      <span className="size-1.5 rounded-full bg-current" />{children}
+    </span>
+  )
+}
+
 export function Page({ title, actions, children }: { title: string; actions?: ReactNode; children: ReactNode }) {
   return (
     <div className="space-y-4">
@@ -26,7 +45,7 @@ export function Table({ head, rows }: { head: string[]; rows: (ReactNode[] & { k
     <table>
       <thead><tr>{head.map((h) => <th key={h}>{h}</th>)}</tr></thead>
       <tbody>
-        {rows.length === 0 && <tr><td colSpan={head.length} className="text-zinc-500">Belum ada data.</td></tr>}
+        {rows.length === 0 && <tr><td colSpan={head.length} className="text-muted">Belum ada data.</td></tr>}
         {rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>)}
       </tbody>
     </table>
@@ -87,7 +106,7 @@ export function FormModal({ title, fields, initial, onSubmit, onClose }: {
       <form onSubmit={submit} className="space-y-3">
         {fields.map((f) => (
           <label key={f.name} className="block">
-            <span className="mb-1 block text-xs text-zinc-500">{f.label}</span>
+            <span className="mb-1 block text-xs text-muted">{f.label}</span>
             {f.type === 'select' ? (
               <select className="input" value={v[f.name]} onChange={(e) => setV({ ...v, [f.name]: e.target.value })}>
                 {f.options?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -104,7 +123,7 @@ export function FormModal({ title, fields, initial, onSubmit, onClose }: {
             )}
           </label>
         ))}
-        {error && <p className="text-red-600">{error}</p>}
+        {error && <p className="text-red-400">{error}</p>}
         <div className="flex justify-end gap-2">
           <button type="button" className="btn" onClick={onClose}>Batal</button>
           <button className="btn btn-primary" disabled={busy}>Simpan</button>
@@ -116,7 +135,7 @@ export function FormModal({ title, fields, initial, onSubmit, onClose }: {
 
 export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   return (
-    <div className="fixed inset-0 z-10 flex items-center justify-center bg-black/50 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="fixed inset-0 z-10 flex items-center justify-center bg-bg/80 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div role="dialog" aria-label={title} className="card max-h-full w-full max-w-lg overflow-y-auto">
         <h2 className="mb-3 font-medium">{title}</h2>
         {children}
@@ -137,10 +156,10 @@ export function Bars({ data, label }: { data: { x: string; y: number }[]; label:
   const max = Math.max(1, ...data.map((d) => d.y))
   return (
     <figure>
-      <figcaption className="mb-1 text-xs text-zinc-500">{label} (maks {num(max)})</figcaption>
+      <figcaption className="mb-1 text-xs text-muted">{label} (maks {num(max)})</figcaption>
       <div className="flex h-28 items-end gap-px">
         {data.map((d) => (
-          <div key={d.x} title={`${d.x}: ${num(d.y)}`} className="min-w-1 flex-1 rounded-t bg-indigo-500"
+          <div key={d.x} title={`${d.x}: ${num(d.y)}`} className="min-w-1 flex-1 rounded-t bg-signal"
             style={{ height: `${(d.y / max) * 100}%` }} />
         ))}
       </div>

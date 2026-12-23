@@ -1,0 +1,17 @@
+:root {
+  /* Primary Surfaces */
+  --dwara-bg-primary: #111315;      /* Andesite Charcoal */
+  --dwara-bg-surface: #1C1F24;      /* Temple Slate */
+
+  /* Accents */
+  --dwara-accent-primary: #C89B54;  /* Gilded Bronze */
+  --dwara-accent-signal: #2DD4BF;   /* Gateway Teal */
+
+  /* Typography Colors */
+  --dwara-text-primary: #F2EFE9;    /* Lontar Cream */
+  --dwara-text-muted: #8E959E;      /* Ash Stone */
+
+  /* Typography */
+  --dwara-font-heading: 'Inter', sans-serif;
+  --dwara-font-body: 'Inter', sans-serif;
+}

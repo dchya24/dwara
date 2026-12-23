@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" fill="none">
+  <rect width="128" height="128" rx="24" fill="#111315"/>
+  <!-- Left Pillar (Candi Bentar style) -->
+  <path d="M52 104V28L46 32V42H40V50H36V58H32V104H52Z" stroke="#C89B54" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M32 94H52M32 82H52M36 58H52M40 50H52M46 42H52" stroke="#C89B54" stroke-width="2" stroke-linecap="round"/>
+  <!-- Right Pillar (Candi Bentar style) -->
+  <path d="M76 104V28L82 32V42H88V50H92V58H96V104H76Z" stroke="#C89B54" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M76 94H96M76 82H96M76 58H92M76 50H88M76 42H82" stroke="#C89B54" stroke-width="2" stroke-linecap="round"/>
+  <!-- Active Signal Dot (Gateway Teal) -->
+  <circle cx="64" cy="64" r="3.5" fill="#2DD4BF"/>
+</svg>

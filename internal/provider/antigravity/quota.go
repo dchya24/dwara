@@ -8,7 +8,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/dchya24/ai-gateway/internal/store"
+	"github.com/dchya24/dwara/internal/store"
 )
 
 // PollQuota stores the remaining fraction per model for one account.

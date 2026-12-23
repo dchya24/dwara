@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { api, useAction, useGet, type Connection, type Model, type Provider, type TestResult } from '../api'
-import { Card, Confirm, FormModal, Modal, Page, Table, when, type Field, type Values } from '../ui'
+import { Card, Confirm, FormModal, Modal, Page, Table, when, type Field, type Values, Status } from '../ui'
 
 const providerFields: Field[] = [
   { name: 'kind', label: 'Jenis', type: 'select', options: [{ value: 'openai', label: 'OpenAI-compatible' }, { value: 'anthropic', label: 'Anthropic-compatible' }, { value: 'antigravity', label: 'Antigravity (Google OAuth)' }] },
@@ -52,7 +52,7 @@ export function Providers() {
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <span className="font-medium">{p.name}</span>{' '}
-                <span className="text-zinc-500">{p.kind} · <code>{p.prefix}/…</code> · {p.base_url || 'bawaan'} {!p.is_active && '· nonaktif'}</span>
+                <span className="text-muted">{p.kind} · <code>{p.prefix}/…</code> · {p.base_url || 'bawaan'} {!p.is_active && '· nonaktif'}</span>
               </div>
               <div className="flex flex-wrap gap-1">
                 <button className="btn" onClick={() => test.mutate(`/providers/${p.id}/test`)}>Tes</button>
@@ -69,8 +69,10 @@ export function Providers() {
             <Table head={['Koneksi', 'Kunci', 'Prioritas', 'Status', 'Error terakhir', '']}
               rows={(conns.data?.filter((c) => c.provider_id === p.id) ?? []).map((c) => [
                 c.name, <code>{c.secret_hint || '—'}</code>, c.priority,
-                !c.is_active ? 'nonaktif' : new Date(c.cooldown_until).getTime() > Date.now() ? `cooldown s/d ${when(c.cooldown_until)}` : 'aktif',
-                <span className="text-xs text-zinc-500">{c.last_error ? `${c.last_error} (${when(c.last_error_at)})` : '—'}</span>,
+                <Status on={c.is_active && !(new Date(c.cooldown_until).getTime() > Date.now())}>
+                  {!c.is_active ? 'nonaktif' : new Date(c.cooldown_until).getTime() > Date.now() ? `cooldown s/d ${when(c.cooldown_until)}` : 'aktif'}
+                </Status>,
+                <span className="text-xs text-muted">{c.last_error ? `${c.last_error} (${when(c.last_error_at)})` : '—'}</span>,
                 <div className="flex justify-end gap-1">
                   <button className="btn" onClick={() => test.mutate(`/connections/${c.id}/test`)}>Tes</button>
                   <button className="btn" onClick={() => post.mutate(`/connections/${c.id}/reset-cooldown`)}>Reset</button>
@@ -79,11 +81,11 @@ export function Providers() {
                 </div>,
               ])} />
             <div className="mt-2 flex flex-wrap items-center gap-1 text-xs">
-              <span className="text-zinc-500">Model ({mine.length}):</span>
+              <span className="text-muted">Model ({mine.length}):</span>
               {mine.slice(0, 40).map((m) => (
                 <button key={m.id} title="Hapus" className="btn py-0" onClick={() => window.confirm(`Hapus model ${m.model_id}?`) && del.mutate(`/models/${m.id}`)}>{m.model_id}</button>
               ))}
-              {mine.length > 40 && <span className="text-zinc-500">+{mine.length - 40} lagi</span>}
+              {mine.length > 40 && <span className="text-muted">+{mine.length - 40} lagi</span>}
               <button className="btn py-0" onClick={() => setAddModel(p.id)}>+ custom</button>
             </div>
           </Card>
@@ -103,7 +105,7 @@ function OAuth({ provider, onClose }: { provider: number; onClose: () => void })
   return (
     <Modal title="Hubungkan akun Antigravity" onClose={onClose}>
       <ol className="mb-3 list-decimal space-y-1 pl-4">
-        <li>{start.data ? <a className="text-indigo-500 underline" href={start.data.url} target="_blank" rel="noreferrer">Masuk dengan Google</a> : (start.error?.message ?? 'Menyiapkan tautan…')}</li>
+        <li>{start.data ? <a className="text-bronze underline" href={start.data.url} target="_blank" rel="noreferrer">Masuk dengan Google</a> : (start.error?.message ?? 'Menyiapkan tautan…')}</li>
         <li>Setelah diarahkan ke <code>localhost</code> (halamannya boleh gagal dimuat), salin seluruh URL di address bar.</li>
         <li>Tempel di bawah.</li>
       </ol>

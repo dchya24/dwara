@@ -14,9 +14,9 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/dchya24/ai-gateway/internal/config"
-	"github.com/dchya24/ai-gateway/internal/obs"
-	"github.com/dchya24/ai-gateway/internal/store"
+	"github.com/dchya24/dwara/internal/config"
+	"github.com/dchya24/dwara/internal/obs"
+	"github.com/dchya24/dwara/internal/store"
 )
 
 const adminToken = "test-admin-token-0123456789"

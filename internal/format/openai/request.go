@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/dchya24/ai-gateway/internal/canon"
+	"github.com/dchya24/dwara/internal/canon"
 )
 
 type wireMsg struct {

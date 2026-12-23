@@ -4,6 +4,7 @@ import { createContext, StrictMode, useContext } from 'react'
 import { createRoot } from 'react-dom/client'
 import { api, setCsrf, type Session, type User } from './api'
 import './index.css'
+import { Brand } from './ui'
 import { Combos } from './pages/combos'
 import { Keys } from './pages/keys'
 import { Login } from './pages/login'
@@ -43,10 +44,10 @@ function Layout() {
     <UserContext.Provider value={me.data}>
       <div className="mx-auto flex max-w-6xl flex-col gap-4 p-4 md:flex-row">
         <nav className="flex shrink-0 flex-wrap gap-1 md:w-44 md:flex-col">
-          <p className="w-full px-2 pb-2 font-semibold">ai-gateway</p>
+          <div className="w-full px-2 pb-3"><Brand /></div>
           {nav.filter((n) => admin || !n.admin).map((n) => (
-            <Link key={n.to} to={n.to} className="rounded-md px-2 py-1.5 hover:bg-zinc-200 dark:hover:bg-zinc-800"
-              activeProps={{ className: 'bg-zinc-200 font-medium dark:bg-zinc-800' }}>{n.label}</Link>
+            <Link key={n.to} to={n.to} className="rounded-md px-2 py-1.5 text-muted hover:bg-cream/5"
+              activeProps={{ className: '!text-bronze bg-surface font-medium' }}>{n.label}</Link>
           ))}
           <button className="btn mt-2" onClick={async () => { await api('POST', '/auth/logout', {}); location.href = '/' }}>Keluar</button>
         </nav>

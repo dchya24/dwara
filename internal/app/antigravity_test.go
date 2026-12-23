@@ -10,7 +10,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/dchya24/ai-gateway/internal/provider/antigravity"
+	"github.com/dchya24/dwara/internal/provider/antigravity"
 )
 
 type fakeGoogle struct {

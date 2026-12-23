@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/dchya24/ai-gateway/internal/store"
+	"github.com/dchya24/dwara/internal/store"
 )
 
 var ErrUnknownModel = errors.New("unknown model")

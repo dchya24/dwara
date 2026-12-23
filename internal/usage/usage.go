@@ -14,8 +14,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/dchya24/ai-gateway/internal/gateway"
-	"github.com/dchya24/ai-gateway/internal/store"
+	"github.com/dchya24/dwara/internal/gateway"
+	"github.com/dchya24/dwara/internal/store"
 )
 
 const (

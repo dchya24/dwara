@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/dchya24/ai-gateway/internal/store"
-	"github.com/dchya24/ai-gateway/internal/usage"
+	"github.com/dchya24/dwara/internal/store"
+	"github.com/dchya24/dwara/internal/usage"
 )
 
 var ranges = map[string]time.Duration{"24h": 24 * time.Hour, "7d": 7 * 24 * time.Hour, "30d": 30 * 24 * time.Hour, "90d": 90 * 24 * time.Hour, "365d": 365 * 24 * time.Hour}

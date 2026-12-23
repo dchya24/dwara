@@ -31,13 +31,13 @@ type Sealer interface {
 // SetSealer enables encryption of provider headers; call before serving.
 func (s *Store) SetSealer(x Sealer) { s.sealer = x }
 
-// Open opens (creating if needed) <dir>/gateway.db with WAL and sane pragmas,
+// Open opens (creating if needed) <dir>/dwara.db with WAL and sane pragmas,
 // then applies pending migrations.
 func Open(ctx context.Context, dir string) (*Store, error) {
 	if err := os.MkdirAll(dir, 0o750); err != nil {
 		return nil, fmt.Errorf("create data dir: %w", err)
 	}
-	dsn := "file:" + filepath.Join(dir, "gateway.db") +
+	dsn := "file:" + filepath.Join(dir, "dwara.db") +
 		"?_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)&_pragma=foreign_keys(1)&_pragma=synchronous(NORMAL)"
 	db, err := sql.Open("sqlite", dsn)
 	if err != nil {

@@ -20,7 +20,7 @@ func New(secret string) (*Box, error) {
 	if secret == "" {
 		return nil, errors.New("crypt: empty secret")
 	}
-	key := sha256.Sum256([]byte("agw-enc:" + secret))
+	key := sha256.Sum256([]byte("dwara-enc:" + secret))
 	blk, err := aes.NewCipher(key[:])
 	if err != nil {
 		return nil, err
@@ -29,7 +29,7 @@ func New(secret string) (*Box, error) {
 	if err != nil {
 		return nil, err
 	}
-	pep := sha256.Sum256([]byte("agw-pepper:" + secret))
+	pep := sha256.Sum256([]byte("dwara-pepper:" + secret))
 	return &Box{aead: aead, pepper: pep[:]}, nil
 }
 

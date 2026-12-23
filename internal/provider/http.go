@@ -28,7 +28,7 @@ func checkIP(ip net.IP, allowLocal bool) error {
 		}
 	}
 	if !allowLocal && (ip.IsLoopback() || ip.IsPrivate() || cgnat.Contains(ip)) {
-		return fmt.Errorf("%w (set GATEWAY_ALLOW_LOCAL_UPSTREAM=1 for local upstreams)", errBlocked)
+		return fmt.Errorf("%w (set DWARA_ALLOW_LOCAL_UPSTREAM=1 for local upstreams)", errBlocked)
 	}
 	return nil
 }

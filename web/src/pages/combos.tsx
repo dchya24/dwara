@@ -69,7 +69,7 @@ function ComboEditor({ combo, onClose }: { combo: Partial<Combo>; onClose: () =>
           {models.map((m, i) => (
             <li key={`${m}-${i}`} draggable onDragStart={() => setDrag(i)} onDragOver={(e) => e.preventDefault()}
               onDrop={() => { if (drag !== null) move(drag, i); setDrag(null) }}
-              className="flex cursor-grab items-center gap-1 rounded border border-zinc-200 px-2 py-1 dark:border-zinc-700">
+              className="flex cursor-grab items-center gap-1 rounded border border-line px-2 py-1">
               <span className="flex-1">{i + 1}. {m}</span>
               <button className="btn py-0" aria-label="Naik" onClick={() => move(i, i - 1)}>↑</button>
               <button className="btn py-0" aria-label="Turun" onClick={() => move(i, i + 1)}>↓</button>
