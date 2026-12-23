@@ -1,0 +1,6 @@
+{"model":"m","max_tokens":20000,"stream":true,"stop_sequences":["END"],"system":[{"type":"text","text":"sys","cache_control":{"type":"ephemeral"}}],
+"thinking":{"type":"enabled","budget_tokens":8000},"tool_choice":{"type":"auto","disable_parallel_tool_use":true},
+"messages":[{"role":"user","content":[{"type":"text","text":"look"},{"type":"image","source":{"type":"base64","media_type":"image/png","data":"AAAA"}},{"type":"image","source":{"type":"url","url":"https://example.com/a.png"}}]},
+{"role":"assistant","content":[{"type":"thinking","thinking":"hmm","signature":"sig"},{"type":"redacted_thinking","data":"zzz"},{"type":"text","text":"checking"},{"type":"tool_use","id":"toolu_1","name":"get_weather","input":{"city":"Bogor"}},{"type":"tool_use","id":"toolu_2","name":"get_weather","input":{"city":"Depok"}}]},
+{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_1","content":"sunny"},{"type":"tool_result","tool_use_id":"toolu_2","is_error":true,"content":[{"type":"text","text":"timeout"},{"type":"image","source":{"type":"base64","media_type":"image/png","data":"BBBB"}}]}]}],
+"tools":[{"name":"get_weather","description":"d","input_schema":{"type":"object","properties":{"city":{"type":"string"}}},"cache_control":{"type":"ephemeral"}},{"type":"web_search_20250305","name":"web_search"}]}

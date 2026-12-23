@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -40,6 +41,11 @@ func fakeOpenAI(seen *atomic.Value) http.HandlerFunc {
 		case in["model"] == "broken":
 			w.WriteHeader(500)
 			io.WriteString(w, `{"error":{"message":"boom"}}`)
+		case scripted[fmt.Sprint(in["model"])] != nil:
+			w.Header().Set("Content-Type", "text/event-stream")
+			for _, c := range scripted[fmt.Sprint(in["model"])] {
+				io.WriteString(w, "data: "+c+"\n\n")
+			}
 		case in["stream"] == true:
 			w.Header().Set("Content-Type", "text/event-stream")
 			for _, c := range []string{

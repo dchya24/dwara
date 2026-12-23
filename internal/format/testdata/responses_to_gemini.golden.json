@@ -1,0 +1,122 @@
+{
+ "contents": [
+  {
+   "parts": [
+    {
+     "text": "patch it"
+    },
+    {
+     "inlineData": {
+      "data": "AAAA",
+      "mimeType": "image/png"
+     }
+    }
+   ],
+   "role": "user"
+  },
+  {
+   "parts": [
+    {
+     "functionCall": {
+      "args": {
+       "cmd": "ls"
+      },
+      "id": "call_1",
+      "name": "shell"
+     },
+     "thoughtSignature": "skip_thought_signature_validator"
+    },
+    {
+     "functionCall": {
+      "args": {
+       "input": "*** Begin Patch\n*** End Patch"
+      },
+      "id": "call_2",
+      "name": "apply_patch"
+     }
+    }
+   ],
+   "role": "model"
+  },
+  {
+   "parts": [
+    {
+     "functionResponse": {
+      "id": "call_1",
+      "name": "shell",
+      "response": {
+       "result": "a.go"
+      }
+     }
+    },
+    {
+     "functionResponse": {
+      "id": "call_2",
+      "name": "apply_patch",
+      "response": {
+       "result": "ok"
+      }
+     }
+    }
+   ],
+   "role": "user"
+  }
+ ],
+ "generationConfig": {
+  "maxOutputTokens": 16384,
+  "thinkingConfig": {
+   "includeThoughts": true,
+   "thinkingBudget": 8192
+  }
+ },
+ "systemInstruction": {
+  "parts": [
+   {
+    "text": "sys"
+   },
+   {
+    "text": "dev"
+   }
+  ],
+  "role": "user"
+ },
+ "toolConfig": {
+  "functionCallingConfig": {
+   "mode": "ANY"
+  }
+ },
+ "tools": [
+  {
+   "functionDeclarations": [
+    {
+     "description": "",
+     "name": "shell",
+     "parameters": {
+      "properties": {
+       "cmd": {
+        "type": "string"
+       }
+      },
+      "type": "object"
+     }
+    },
+    {
+     "description": "patch",
+     "name": "apply_patch",
+     "parameters": {
+      "properties": {
+       "input": {
+        "description": "Raw tool input",
+        "type": "string"
+       }
+      },
+      "required": [
+       "input"
+      ],
+      "type": "object"
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,6 @@
+{"model":"m","max_tokens":500,"temperature":0.5,"stop":["END"],"parallel_tool_calls":true,"tool_choice":{"type":"function","function":{"name":"get_weather"}},
+"messages":[{"role":"system","content":"sys"},{"role":"developer","content":"dev"},
+{"role":"user","content":[{"type":"text","text":"look"},{"type":"image_url","image_url":{"url":"data:image/png;base64,AAAA"}},{"type":"image_url","image_url":{"url":"https://example.com/a.png"}}]},
+{"role":"assistant","content":null,"tool_calls":[{"id":"call_1","type":"function","function":{"name":"get_weather","arguments":"{\"city\":\"Bogor\"}"}},{"id":"call_2","type":"function","function":{"name":"get_weather","arguments":"{\"city\":\"Depok\"}"}}]},
+{"role":"tool","tool_call_id":"call_1","content":"sunny"},{"role":"tool","tool_call_id":"call_2","content":"rain"},{"role":"user","content":"and?"}],
+"tools":[{"type":"function","function":{"name":"get_weather","description":"d","parameters":{"type":"object","properties":{"city":{"type":"string"}}}}}]}

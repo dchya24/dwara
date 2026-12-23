@@ -1,0 +1,112 @@
+{
+ "model": "m",
+ "system": [
+  {
+   "type": "text",
+   "text": "sys"
+  },
+  {
+   "type": "text",
+   "text": "dev"
+  }
+ ],
+ "messages": [
+  {
+   "role": "user",
+   "content": [
+    {
+     "type": "text",
+     "text": "patch it"
+    },
+    {
+     "type": "image",
+     "source": {
+      "type": "base64",
+      "media_type": "image/png",
+      "data": "AAAA"
+     }
+    }
+   ]
+  },
+  {
+   "role": "assistant",
+   "content": [
+    {
+     "type": "tool_use",
+     "id": "call_1",
+     "name": "shell",
+     "input": {
+      "cmd": "ls"
+     }
+    },
+    {
+     "type": "tool_use",
+     "id": "call_2",
+     "name": "apply_patch",
+     "input": {
+      "input": "*** Begin Patch\n*** End Patch"
+     }
+    }
+   ]
+  },
+  {
+   "role": "user",
+   "content": [
+    {
+     "type": "tool_result",
+     "tool_use_id": "call_1",
+     "content": [
+      {
+       "type": "text",
+       "text": "a.go"
+      }
+     ]
+    },
+    {
+     "type": "tool_result",
+     "tool_use_id": "call_2",
+     "content": [
+      {
+       "type": "text",
+       "text": "ok"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "tools": [
+  {
+   "name": "shell",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "cmd": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  {
+   "name": "apply_patch",
+   "description": "patch",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "input": {
+      "type": "string",
+      "description": "Raw tool input"
+     }
+    },
+    "required": [
+     "input"
+    ]
+   }
+  }
+ ],
+ "tool_choice": {
+  "type": "any",
+  "disable_parallel_tool_use": true
+ },
+ "max_tokens": 500
+}

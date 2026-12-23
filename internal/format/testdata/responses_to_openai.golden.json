@@ -1,0 +1,94 @@
+{
+ "model": "m",
+ "messages": [
+  {
+   "role": "system",
+   "content": "sys\ndev"
+  },
+  {
+   "role": "user",
+   "content": [
+    {
+     "text": "patch it",
+     "type": "text"
+    },
+    {
+     "image_url": {
+      "url": "data:image/png;base64,AAAA"
+     },
+     "type": "image_url"
+    }
+   ]
+  },
+  {
+   "role": "assistant",
+   "tool_calls": [
+    {
+     "id": "call_1",
+     "type": "function",
+     "function": {
+      "name": "shell",
+      "arguments": "{\"cmd\":\"ls\"}"
+     }
+    },
+    {
+     "id": "call_2",
+     "type": "function",
+     "function": {
+      "name": "apply_patch",
+      "arguments": "{\"input\":\"*** Begin Patch\\n*** End Patch\"}"
+     }
+    }
+   ]
+  },
+  {
+   "role": "tool",
+   "content": "a.go",
+   "tool_call_id": "call_1"
+  },
+  {
+   "role": "tool",
+   "content": "ok",
+   "tool_call_id": "call_2"
+  }
+ ],
+ "tools": [
+  {
+   "type": "function",
+   "function": {
+    "name": "shell",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "cmd": {
+       "type": "string"
+      }
+     }
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "apply_patch",
+    "description": "patch",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "input": {
+       "type": "string",
+       "description": "Raw tool input"
+      }
+     },
+     "required": [
+      "input"
+     ]
+    }
+   }
+  }
+ ],
+ "tool_choice": "required",
+ "parallel_tool_calls": false,
+ "max_tokens": 500,
+ "reasoning_effort": "medium"
+}

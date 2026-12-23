@@ -1,0 +1,112 @@
+{
+ "model": "m",
+ "system": [
+  {
+   "type": "text",
+   "text": "sys"
+  },
+  {
+   "type": "text",
+   "text": "dev"
+  }
+ ],
+ "messages": [
+  {
+   "role": "user",
+   "content": [
+    {
+     "type": "text",
+     "text": "look"
+    },
+    {
+     "type": "image",
+     "source": {
+      "type": "base64",
+      "media_type": "image/png",
+      "data": "AAAA"
+     }
+    },
+    {
+     "type": "image",
+     "source": {
+      "type": "url",
+      "url": "https://example.com/a.png"
+     }
+    }
+   ]
+  },
+  {
+   "role": "assistant",
+   "content": [
+    {
+     "type": "tool_use",
+     "id": "call_1",
+     "name": "get_weather",
+     "input": {
+      "city": "Bogor"
+     }
+    },
+    {
+     "type": "tool_use",
+     "id": "call_2",
+     "name": "get_weather",
+     "input": {
+      "city": "Depok"
+     }
+    }
+   ]
+  },
+  {
+   "role": "user",
+   "content": [
+    {
+     "type": "tool_result",
+     "tool_use_id": "call_1",
+     "content": [
+      {
+       "type": "text",
+       "text": "sunny"
+      }
+     ]
+    },
+    {
+     "type": "tool_result",
+     "tool_use_id": "call_2",
+     "content": [
+      {
+       "type": "text",
+       "text": "rain"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "text": "and?"
+    }
+   ]
+  }
+ ],
+ "tools": [
+  {
+   "name": "get_weather",
+   "description": "d",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "city": {
+      "type": "string"
+     }
+    }
+   }
+  }
+ ],
+ "tool_choice": {
+  "type": "tool",
+  "name": "get_weather"
+ },
+ "max_tokens": 500,
+ "temperature": 0.5,
+ "stop_sequences": [
+  "END"
+ ]
+}

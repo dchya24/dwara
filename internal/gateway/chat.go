@@ -82,6 +82,18 @@ func withModel(body []byte, model string, includeUsage bool) ([]byte, error) {
 	return json.Marshal(m)
 }
 
+func renameField(body []byte, from, to string) ([]byte, error) {
+	var m map[string]json.RawMessage
+	if err := json.Unmarshal(body, &m); err != nil {
+		return nil, err
+	}
+	if v, ok := m[from]; ok {
+		m[to] = v
+		delete(m, from)
+	}
+	return json.Marshal(m)
+}
+
 func decodeClient(f clientFormat, body []byte) (*canon.Request, error) {
 	switch f {
 	case fmtAnthropic:
@@ -143,6 +155,11 @@ func (s *Server) chat(w http.ResponseWriter, r *http.Request, c *call) {
 			switch kind {
 			case provider.KindOpenAI:
 				body, err = openai.EncodeRequest(&req)
+				// OpenAI's own reasoning models reject max_tokens; other
+				// compatible servers often only know max_tokens.
+				if err == nil && strings.Contains(t.Provider.BaseURL, "//api.openai.com") {
+					body, err = renameField(body, "max_tokens", "max_completion_tokens")
+				}
 			case provider.KindAnthropic:
 				body, err = anthropic.EncodeRequest(&req)
 			default:

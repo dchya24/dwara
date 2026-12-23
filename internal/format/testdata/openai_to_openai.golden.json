@@ -1,0 +1,94 @@
+{
+ "model": "m",
+ "messages": [
+  {
+   "role": "system",
+   "content": "sys\ndev"
+  },
+  {
+   "role": "user",
+   "content": [
+    {
+     "text": "look",
+     "type": "text"
+    },
+    {
+     "image_url": {
+      "url": "data:image/png;base64,AAAA"
+     },
+     "type": "image_url"
+    },
+    {
+     "image_url": {
+      "url": "https://example.com/a.png"
+     },
+     "type": "image_url"
+    }
+   ]
+  },
+  {
+   "role": "assistant",
+   "tool_calls": [
+    {
+     "id": "call_1",
+     "type": "function",
+     "function": {
+      "name": "get_weather",
+      "arguments": "{\"city\":\"Bogor\"}"
+     }
+    },
+    {
+     "id": "call_2",
+     "type": "function",
+     "function": {
+      "name": "get_weather",
+      "arguments": "{\"city\":\"Depok\"}"
+     }
+    }
+   ]
+  },
+  {
+   "role": "tool",
+   "content": "sunny",
+   "tool_call_id": "call_1"
+  },
+  {
+   "role": "tool",
+   "content": "rain",
+   "tool_call_id": "call_2"
+  },
+  {
+   "role": "user",
+   "content": "and?"
+  }
+ ],
+ "tools": [
+  {
+   "type": "function",
+   "function": {
+    "name": "get_weather",
+    "description": "d",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "city": {
+       "type": "string"
+      }
+     }
+    }
+   }
+  }
+ ],
+ "tool_choice": {
+  "function": {
+   "name": "get_weather"
+  },
+  "type": "function"
+ },
+ "parallel_tool_calls": true,
+ "max_tokens": 500,
+ "temperature": 0.5,
+ "stop": [
+  "END"
+ ]
+}
