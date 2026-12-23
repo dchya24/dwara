@@ -94,10 +94,20 @@ export function Gate({ keys, admin }: { keys?: ApiKey[]; admin: boolean }) {
     })
   }
   const turn = top + body / 2
-  // Idle lanes first, so a hairline never crosses a stream; wide ones last.
+  // Busy lanes are filled ribbons whose two edges bend on their own: a thick stroke on a bend folds over itself.
+  // Idle lanes stay hairlines. Smallest first, so a hairline never crosses a stream; wide ones last.
+  const bend = (a: number, b: number, from: number, to: number) => `C${a} ${from + (to - from) * .5} ${b} ${from + (to - from) * .5} ${b} ${to}`
   const streams = [
-    ...lanes(entering).map((l) => ({ key: `in-${l.id}`, size: l.size, d: `M${l.x} 0C${l.x} ${top * .55} ${l.g} ${top * .45} ${l.g} ${top}V${turn + 1}` })),
-    ...lanes(leaving).map((l) => ({ key: `out-${l.id}`, size: l.size, d: `M${l.g} ${turn}V${top + body}C${l.g} ${top + body + bottom * .55} ${l.x} ${top + body + bottom * .45} ${l.x} ${h}` })),
+    ...lanes(entering).map((l) => {
+      const [a, b, r] = [l.x - l.size / 2, l.g - l.size / 2, l.size]
+      return { key: `in-${l.id}`, size: l.size, line: `M${l.x} 0C${l.x} ${top / 2} ${l.g} ${top / 2} ${l.g} ${top}V${turn + 1}`,
+        d: `M${a} 0${bend(a, b, 0, top)}V${turn + 1}h${r}V${top}${bend(b + r, a + r, top, 0)}Z` }
+    }),
+    ...lanes(leaving).map((l) => {
+      const [a, b, r, end] = [l.g - l.size / 2, l.x - l.size / 2, l.size, top + body]
+      return { key: `out-${l.id}`, size: l.size, line: `M${l.g} ${turn}V${end}C${l.g} ${end + bottom / 2} ${l.x} ${end + bottom / 2} ${l.x} ${h}`,
+        d: `M${a} ${turn}V${end}${bend(a, b, end, h)}h${r}${bend(b + r, a + r, h, end)}V${turn}Z` }
+    }),
   ].sort((a, b) => a.size - b.size)
   const stub = (failed / (total || 1)) * band
 
@@ -120,12 +130,9 @@ export function Gate({ keys, admin }: { keys?: ApiKey[]; admin: boolean }) {
           <svg width={w} height={h} className="absolute inset-0" fill="none" aria-hidden="true">
             <Tower x={mid - pass / 2} y={top} w={-tw} h={body} plain />
             <Tower x={mid + pass / 2} y={top} w={tw} h={body} plain />
-            {streams.map((l) => (
-              <g key={l.key}>
-                {l.size > 0 && <path d={l.d} stroke="var(--color-bg)" strokeWidth={l.size + 2} />}
-                <path d={l.d} stroke={l.size ? 'var(--color-signal)' : 'var(--color-idle)'} strokeWidth={Math.max(l.size - 1, 1)} />
-              </g>
-            ))}
+            {streams.map((l) => l.size > 0
+              ? <path key={l.key} d={l.d} fill="var(--color-signal)" stroke="var(--color-signal)" strokeWidth=".5" />
+              : <path key={l.key} d={l.line} stroke="var(--color-idle)" strokeWidth="1" />)}
             {failed > 0 && <rect x={mid + band / 2 - Math.max(stub, 2)} y={turn} width={Math.max(stub, 2)} height={body * .18} fill="var(--color-danger)" />}
           </svg>
         )}
