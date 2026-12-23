@@ -272,6 +272,9 @@ func (s *Server) updateKey(_ http.ResponseWriter, r *http.Request, p Principal) 
 	if err := in.check(p); err != nil {
 		return nil, err
 	}
+	if !p.Admin() && !k.Active && in.Active != nil && *in.Active {
+		return nil, errForbidden // only an admin re-enables a disabled key
+	}
 	k.Name, k.Models, k.RecordDetails, k.ExpiresAt = in.Name, in.Models, in.RecordDetails, in.ExpiresAt
 	if in.Active != nil {
 		k.Active = *in.Active

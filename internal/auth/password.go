@@ -7,7 +7,9 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"fmt"
+	"runtime/debug"
 	"strings"
+	"sync"
 
 	"golang.org/x/crypto/argon2"
 )
@@ -26,7 +28,8 @@ var hashSlots = make(chan struct{}, 2)
 
 func derive(pw string, salt []byte, t, m uint32, p uint8, n uint32) []byte {
 	hashSlots <- struct{}{}
-	defer func() { <-hashSlots }()
+	// Hashing is rare and memory-hard: hand its buffer straight back to the OS.
+	defer func() { debug.FreeOSMemory(); <-hashSlots }()
 	return argon2.IDKey([]byte(pw), salt, t, m, p, n)
 }
 
@@ -40,14 +43,14 @@ func HashPassword(pw string) string {
 	return fmt.Sprintf("$argon2id$v=19$m=%d,t=%d,p=%d$%s$%s", argonMemory, argonTime, argonThreads, b64.EncodeToString(salt), b64.EncodeToString(h))
 }
 
-var dummy = HashPassword("dummy-password")
+var dummy = sync.OnceValue(func() string { return HashPassword("dummy-password") })
 
 // VerifyPassword compares in constant time. An unusable hash still costs a
 // derivation so unknown users are not distinguishable by timing.
 func VerifyPassword(encoded, pw string) bool {
 	ok := true
 	if !strings.HasPrefix(encoded, "$argon2id$") {
-		encoded, ok = dummy, false
+		encoded, ok = dummy(), false
 	}
 	p := strings.Split(encoded, "$")
 	var m, t uint32

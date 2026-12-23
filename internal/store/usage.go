@@ -164,8 +164,11 @@ func (s *Store) Prune(ctx context.Context, details, events time.Time) error {
 	if _, err := s.DB.ExecContext(ctx, `DELETE FROM usage_events WHERE ts<?`, FmtTime(events)); err != nil {
 		return err
 	}
-	_, err := s.DB.ExecContext(ctx, `DELETE FROM sessions WHERE expires_at<?;
- DELETE FROM connection_model_locks WHERE locked_until<?`, FmtTime(time.Now()), FmtTime(time.Now()))
+	now := FmtTime(time.Now())
+	if _, err := s.DB.ExecContext(ctx, `DELETE FROM sessions WHERE expires_at<?`, now); err != nil {
+		return err
+	}
+	_, err := s.DB.ExecContext(ctx, `DELETE FROM connection_model_locks WHERE locked_until<?`, now)
 	return err
 }
 

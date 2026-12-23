@@ -3,7 +3,9 @@
 Rewrite dari nol dari 9Router (`/Works/Development/self-project/9router`), dengan hanya fitur yang dipakai.
 Backend **Go**, frontend **TypeScript (Vite + React)**, dashboard di-embed ke satu binary.
 
-Status: **Keputusan final, Fase 0 dimulai** (2026-12-23).
+Status: **Fase 0–7 diimplementasikan** (2026-12-23), diuji dengan upstream palsu; belum diuji dengan provider, klien, atau akun nyata.
+
+Penyimpangan dari rencana: detail request dikompres gzip (bukan zstd); grafik dibuat sendiri (tanpa Recharts/uPlot); OAuth Antigravity selesai dengan menempel URL redirect (`/exchange`, bukan `/callback`); error 400/404/413/422 dari upstream tidak membuat akun cooldown; fixture memakai upstream palsu di dalam test, bukan rekaman nyata di `testdata/`.
 
 ---
 

@@ -80,6 +80,7 @@ func (s *Server) dispatch(ctx context.Context, targets []router.Target, do attem
 				}
 				if resp.StatusCode < 300 {
 					s.Router.Succeed(ctx, c)
+					resp.Body = idleGuard(resp.Body, upstreamIdle)
 					return &chosen{resp: resp, target: t, conn: c}, nil
 				}
 				b, _ := io.ReadAll(io.LimitReader(resp.Body, errorBodyCap))

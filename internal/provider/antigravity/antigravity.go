@@ -158,11 +158,17 @@ func (s *Service) Do(ctx context.Context, _ store.Provider, c store.Connection, 
 
 // DecodeStream reads a response body returned by Do.
 func (s *Service) DecodeStream(r io.Reader, emit func(canon.Event) error) error {
-	b, ok := r.(*body)
+	// The caller may wrap the body; read through the wrapper, but take the tool
+	// names from the original.
+	inner := r
+	if u, ok := r.(interface{ Unwrap() io.Reader }); ok {
+		inner = u.Unwrap()
+	}
+	b, ok := inner.(*body)
 	if !ok {
 		return errors.New("antigravity: unexpected response body")
 	}
-	return gemini.DecodeStream(b, b.names, &s.sigs, emit)
+	return gemini.DecodeStream(r, b.names, &s.sigs, emit)
 }
 
 // RequestError marks a request that cannot be expressed for this upstream.

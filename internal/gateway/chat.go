@@ -104,7 +104,8 @@ func (s *Server) chat(w http.ResponseWriter, r *http.Request, c *call) {
 	}
 	rec := Record{Time: start, KeyID: c.key.ID, UserID: c.key.UserID, Model: h.Model, Endpoint: r.URL.Path, ClientFormat: string(c.format)}
 	if c.key.RecordDetails {
-		rec.ReqBody = c.body
+		// Copy a bounded prefix so queued records never pin large bodies.
+		rec.ReqBody = bytes.Clone(c.body[:min(len(c.body), respCapture)])
 	}
 	defer func() {
 		rec.Latency = time.Since(start)

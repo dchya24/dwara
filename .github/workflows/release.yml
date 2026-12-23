@@ -1,0 +1,26 @@
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  binaries:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - run: cd web && npm ci && npm run build
+      - run: go test ./...
+      - run: |
+          mkdir out
+          for arch in amd64 arm64; do
+            CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath \
+              -ldflags "-s -w -X main.version=${GITHUB_REF_NAME}" -o out/gateway-linux-$arch ./cmd/gateway
+          done
+          cd out && sha256sum gateway-* > SHA256SUMS
+      - run: gh release create "$GITHUB_REF_NAME" out/* --generate-notes
+        env: { GH_TOKEN: "${{ github.token }}" }

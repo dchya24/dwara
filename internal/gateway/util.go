@@ -1,6 +1,40 @@
 package gateway
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"io"
+	"time"
+)
+
+const (
+	upstreamIdle = 5 * time.Minute
+	bodyTimeout  = 2 * time.Minute
+)
+
+// idleBody closes a stream that stops producing data.
+type idleBody struct {
+	io.ReadCloser
+	t *time.Timer
+	d time.Duration
+}
+
+func idleGuard(rc io.ReadCloser, d time.Duration) io.ReadCloser {
+	return &idleBody{ReadCloser: rc, d: d, t: time.AfterFunc(d, func() { rc.Close() })}
+}
+
+func (b *idleBody) Read(p []byte) (int, error) {
+	n, err := b.ReadCloser.Read(p)
+	b.t.Reset(b.d)
+	return n, err
+}
+
+func (b *idleBody) Close() error {
+	b.t.Stop()
+	return b.ReadCloser.Close()
+}
+
+// Unwrap lets a backend recover its own body type.
+func (b *idleBody) Unwrap() io.Reader { return b.ReadCloser }
 
 func upstreamMessage(b []byte, fallback string) string {
 	var v struct {

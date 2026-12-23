@@ -74,12 +74,15 @@ func (s *Server) authed(f clientFormat, next func(http.ResponseWriter, *http.Req
 		}
 		c := &call{format: f, key: k}
 		if r.Method == http.MethodPost {
+			rc := http.NewResponseController(w)
+			_ = rc.SetReadDeadline(time.Now().Add(bodyTimeout))
 			c.body, err = io.ReadAll(http.MaxBytesReader(w, r.Body, s.MaxBody))
 			if err != nil {
 				writeError(w, f, 413, "request body too large or unreadable")
 				return
 			}
 		}
+		_ = http.NewResponseController(w).SetReadDeadline(time.Time{})
 		next(w, r, c)
 	}
 }
