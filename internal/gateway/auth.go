@@ -4,6 +4,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -72,6 +73,13 @@ func (s *Server) authed(f clientFormat, next func(http.ResponseWriter, *http.Req
 		if time.Since(k.LastUsedAt) > time.Minute {
 			_ = s.Store.TouchKey(r.Context(), k.ID)
 		}
+		release, retry, ok := s.guard.enter(k.ID)
+		if !ok {
+			w.Header().Set("Retry-After", strconv.Itoa(int(retry.Seconds())+1))
+			writeError(w, f, 429, "rate limit for this API key exceeded")
+			return
+		}
+		defer release()
 		c := &call{format: f, key: k}
 		if r.Method == http.MethodPost {
 			rc := http.NewResponseController(w)

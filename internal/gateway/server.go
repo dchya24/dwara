@@ -34,6 +34,8 @@ type Options struct {
 	Box     *crypt.Box
 	Client  *http.Client
 	MaxBody int64
+	// Per API key guards; 0 means unlimited.
+	KeyMaxConcurrent, KeyRatePerMinute int
 	// Secret returns the usable upstream credential of a connection,
 	// refreshing it first when force is true or it is about to expire.
 	Secret   func(ctx context.Context, p store.Provider, c store.Connection, force bool) (string, error)
@@ -43,13 +45,14 @@ type Options struct {
 
 type Server struct {
 	Options
+	guard guard
 }
 
 func New(o Options) *Server {
 	if o.MaxBody == 0 {
 		o.MaxBody = 32 << 20
 	}
-	s := &Server{o}
+	s := &Server{Options: o, guard: guard{maxActive: o.KeyMaxConcurrent, perMinute: o.KeyRatePerMinute}}
 	if s.Secret == nil {
 		s.Secret = func(_ context.Context, _ store.Provider, c store.Connection, _ bool) (string, error) {
 			if len(c.SecretEnc) == 0 {

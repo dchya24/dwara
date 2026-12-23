@@ -20,7 +20,11 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LoginInput"];
+                };
+            };
             responses: {
                 /** @description ok */
                 200: {
@@ -123,7 +127,11 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PasswordInput"];
+                };
+            };
             responses: {
                 /** @description no content */
                 204: {
@@ -175,7 +183,11 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UserInput"];
+                };
+            };
             responses: {
                 /** @description ok */
                 200: {
@@ -213,7 +225,11 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UserInput"];
+                };
+            };
             responses: {
                 /** @description ok */
                 200: {
@@ -287,7 +303,11 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["KeyInput"];
+                };
+            };
             responses: {
                 /** @description ok */
                 200: {
@@ -325,7 +345,11 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["KeyInput"];
+                };
+            };
             responses: {
                 /** @description ok */
                 200: {
@@ -434,7 +458,11 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProviderInput"];
+                };
+            };
             responses: {
                 /** @description ok */
                 200: {
@@ -472,7 +500,11 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProviderInput"];
+                };
+            };
             responses: {
                 /** @description ok */
                 200: {
@@ -624,7 +656,11 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ConnectionInput"];
+                };
+            };
             responses: {
                 /** @description ok */
                 200: {
@@ -662,7 +698,11 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ConnectionInput"];
+                };
+            };
             responses: {
                 /** @description ok */
                 200: {
@@ -812,7 +852,11 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ModelInput"];
+                };
+            };
             responses: {
                 /** @description no content */
                 204: {
@@ -901,7 +945,11 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Alias"];
+                };
+            };
             responses: {
                 /** @description ok */
                 200: {
@@ -992,7 +1040,11 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ComboInput"];
+                };
+            };
             responses: {
                 /** @description ok */
                 200: {
@@ -1030,7 +1082,11 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ComboInput"];
+                };
+            };
             responses: {
                 /** @description ok */
                 200: {
@@ -1318,7 +1374,11 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Price"];
+                };
+            };
             responses: {
                 /** @description ok */
                 200: {
@@ -1408,7 +1468,11 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Settings"];
+                };
+            };
             responses: {
                 /** @description ok */
                 200: {
@@ -1580,7 +1644,11 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ExchangeInput"];
+                };
+            };
             responses: {
                 /** @description ok */
                 200: {
@@ -1719,6 +1787,70 @@ export interface components {
         TestResult: {
             ok: boolean;
             error?: string;
+        };
+        LoginInput: {
+            username: string;
+            password: string;
+        };
+        PasswordInput: {
+            current_password: string;
+            new_password: string;
+        };
+        UserInput: {
+            username: string;
+            role: string;
+            password?: string;
+            is_active?: boolean;
+            model_ceiling?: string[];
+        };
+        KeyInput: {
+            name: string;
+            models?: string[];
+            is_active?: boolean;
+            record_details?: boolean;
+            /** Format: date-time */
+            expires_at?: string;
+            user_id?: number;
+        };
+        ProviderInput: {
+            kind: string;
+            name: string;
+            prefix: string;
+            base_url?: string;
+            headers?: {
+                [key: string]: string;
+            };
+            is_active?: boolean;
+        };
+        ConnectionInput: {
+            name: string;
+            provider_id?: number;
+            api_key?: string;
+            priority?: number;
+            is_active?: boolean;
+        };
+        ModelInput: {
+            provider_id: number;
+            model_id: string;
+            display_name?: string;
+            ctx_len?: number;
+        };
+        ComboInput: {
+            name: string;
+            strategy: string;
+            models: string[];
+            sticky_limit?: number;
+        };
+        ExchangeInput: {
+            provider_id: number;
+            redirect_url: string;
+            name?: string;
+        };
+        Settings: {
+            retention: {
+                detail_days: number;
+                event_days: number;
+            };
         };
     };
     responses: never;

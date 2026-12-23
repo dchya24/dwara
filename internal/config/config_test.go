@@ -1,6 +1,10 @@
 package config
 
-import "testing"
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
 
 func TestProductionRequiresSecret(t *testing.T) {
 	t.Setenv("GATEWAY_ENV", "production")
@@ -31,5 +35,21 @@ func TestTrustedProxiesParsing(t *testing.T) {
 	c, _ := Load()
 	if len(c.TrustedProxies) != 2 {
 		t.Fatalf("got %v", c.TrustedProxies)
+	}
+}
+
+func TestConfigFileIsOverriddenByEnv(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "gw.env")
+	os.WriteFile(path, []byte("# comment\nGATEWAY_ADDR=:1\nGATEWAY_LOG_LEVEL=\"warn\"\nGATEWAY_KEY_MAX_CONCURRENT=3\n"), 0o600)
+	// Registering with t.Setenv restores whatever loadFile sets.
+	for _, k := range []string{"GATEWAY_LOG_LEVEL", "GATEWAY_KEY_MAX_CONCURRENT"} {
+		t.Setenv(k, "")
+		os.Unsetenv(k)
+	}
+	t.Setenv("GATEWAY_ADDR", ":2")
+	t.Setenv("GATEWAY_CONFIG", path)
+	c, err := Load()
+	if err != nil || c.Addr != ":2" || c.LogLevel != "warn" || c.KeyMaxConcurrent != 3 {
+		t.Fatal(c, err)
 	}
 }

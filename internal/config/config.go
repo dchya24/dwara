@@ -23,11 +23,18 @@ type Config struct {
 	AdminToken     string        // GATEWAY_ADMIN_TOKEN: bootstrap token for the admin API
 	AllowLocalUp   bool          // GATEWAY_ALLOW_LOCAL_UPSTREAM=1: allow loopback/private upstream hosts
 	MaxBodyBytes   int64         // request body cap
+	// Per API key guards; 0 means unlimited.
+	KeyMaxConcurrent, KeyRatePerMinute int
 	// GATEWAY_ANTIGRAVITY_CLIENT_ID / _CLIENT_SECRET / _USER_AGENT
 	AntigravityClientID, AntigravityClientSecret, AntigravityUserAgent string
 }
 
 func Load() (*Config, error) {
+	if path := os.Getenv("GATEWAY_CONFIG"); path != "" {
+		if err := loadFile(path); err != nil {
+			return nil, fmt.Errorf("GATEWAY_CONFIG: %w", err)
+		}
+	}
 	c := &Config{
 		Addr:                    getenv("GATEWAY_ADDR", ":20128"),
 		DataDir:                 getenv("GATEWAY_DATA_DIR", "./data"),
@@ -55,6 +62,15 @@ func Load() (*Config, error) {
 			return nil, fmt.Errorf("GATEWAY_SHUTDOWN_GRACE must be seconds >= 0, got %q", v)
 		}
 		c.ShutdownGrace = time.Duration(n) * time.Second
+	}
+	for name, dst := range map[string]*int{"GATEWAY_KEY_MAX_CONCURRENT": &c.KeyMaxConcurrent, "GATEWAY_KEY_RATE_PER_MINUTE": &c.KeyRatePerMinute} {
+		if v := os.Getenv(name); v != "" {
+			n, err := strconv.Atoi(v)
+			if err != nil || n < 0 {
+				return nil, fmt.Errorf("%s must be a number >= 0, got %q", name, v)
+			}
+			*dst = n
+		}
 	}
 	if c.Production && len(c.Secret) < 32 {
 		return nil, fmt.Errorf("GATEWAY_SECRET (>= 32 chars) is required when GATEWAY_ENV=production")
@@ -89,4 +105,27 @@ func (c *Config) EnsureSecret() error {
 	}
 	c.Secret = hex.EncodeToString(buf)
 	return os.WriteFile(path, []byte(c.Secret), 0o600)
+}
+
+// loadFile applies KEY=VALUE lines as defaults; real environment wins.
+func loadFile(path string) error {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	for i, line := range strings.Split(string(b), "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		k, v, ok := strings.Cut(line, "=")
+		k = strings.TrimSpace(k)
+		if !ok || !strings.HasPrefix(k, "GATEWAY_") {
+			return fmt.Errorf("line %d: expected GATEWAY_NAME=value", i+1)
+		}
+		if _, set := os.LookupEnv(k); !set {
+			os.Setenv(k, strings.Trim(strings.TrimSpace(v), `"'`))
+		}
+	}
+	return nil
 }

@@ -55,6 +55,7 @@ func New(ctx context.Context, cfg *config.Config, st store.Repository, log *slog
 
 	gw := gateway.New(gateway.Options{Log: log, Version: version, Store: st, Router: rt, Box: box,
 		Client: client, MaxBody: cfg.MaxBodyBytes, Record: rec.Record,
+		KeyMaxConcurrent: cfg.KeyMaxConcurrent, KeyRatePerMinute: cfg.KeyRatePerMinute,
 		Backends: map[string]gateway.Backend{antigravity.Kind: ag},
 		Secret: func(ctx context.Context, _ store.Provider, c store.Connection, force bool) (string, error) {
 			if c.AuthType == "oauth" {

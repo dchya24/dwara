@@ -146,10 +146,94 @@ components:
       properties:
         ok: {type: boolean}
         error: {type: string}
+    LoginInput:
+      type: object
+      required: [username, password]
+      properties:
+        username: {type: string}
+        password: {type: string}
+    PasswordInput:
+      type: object
+      required: [current_password, new_password]
+      properties:
+        current_password: {type: string}
+        new_password: {type: string}
+    UserInput:
+      type: object
+      required: [username, role]
+      properties:
+        username: {type: string}
+        role: {type: string}
+        password: {type: string}
+        is_active: {type: boolean}
+        model_ceiling: {type: array, items: {type: string}}
+    KeyInput:
+      type: object
+      required: [name]
+      properties:
+        name: {type: string}
+        models: {type: array, items: {type: string}}
+        is_active: {type: boolean}
+        record_details: {type: boolean}
+        expires_at: {type: string, format: date-time}
+        user_id: {type: integer}
+    ProviderInput:
+      type: object
+      required: [kind, name, prefix]
+      properties:
+        kind: {type: string}
+        name: {type: string}
+        prefix: {type: string}
+        base_url: {type: string}
+        headers: {type: object, additionalProperties: {type: string}}
+        is_active: {type: boolean}
+    ConnectionInput:
+      type: object
+      required: [name]
+      properties:
+        name: {type: string}
+        provider_id: {type: integer}
+        api_key: {type: string}
+        priority: {type: integer}
+        is_active: {type: boolean}
+    ModelInput:
+      type: object
+      required: [provider_id, model_id]
+      properties:
+        provider_id: {type: integer}
+        model_id: {type: string}
+        display_name: {type: string}
+        ctx_len: {type: integer}
+    ComboInput:
+      type: object
+      required: [name, strategy, models]
+      properties:
+        name: {type: string}
+        strategy: {type: string}
+        models: {type: array, items: {type: string}}
+        sticky_limit: {type: integer}
+    ExchangeInput:
+      type: object
+      required: [provider_id, redirect_url]
+      properties:
+        provider_id: {type: integer}
+        redirect_url: {type: string}
+        name: {type: string}
+    Settings:
+      type: object
+      required: [retention]
+      properties:
+        retention:
+          type: object
+          required: [detail_days, event_days]
+          properties:
+            detail_days: {type: integer}
+            event_days: {type: integer}
 security: [{session: []}, {token: []}]
 paths:
   /api/auth/login:
     post:
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/LoginInput'}}}}
       responses:
         "200": {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/Session'}}}}
   /api/auth/logout:
@@ -162,6 +246,7 @@ paths:
         "200": {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/Session'}}}}
   /api/auth/password:
     post:
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/PasswordInput'}}}}
       responses:
         "204": {description: no content}
   /api/users:
@@ -169,11 +254,13 @@ paths:
       responses:
         "200": {description: ok, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/User'}}}}}
     post:
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/UserInput'}}}}
       responses:
         "200": {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/User'}}}}
   /api/users/{id}:
     parameters: [{name: id, in: path, required: true, schema: {type: integer}}]
     put:
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/UserInput'}}}}
       responses:
         "200": {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/User'}}}}
     delete:
@@ -184,11 +271,13 @@ paths:
       responses:
         "200": {description: ok, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ApiKey'}}}}}
     post:
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/KeyInput'}}}}
       responses:
         "200": {description: ok, content: {application/json: {schema: {type: object}}}}
   /api/keys/{id}:
     parameters: [{name: id, in: path, required: true, schema: {type: integer}}]
     put:
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/KeyInput'}}}}
       responses:
         "200": {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/ApiKey'}}}}
     delete:
@@ -203,11 +292,13 @@ paths:
       responses:
         "200": {description: ok, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Provider'}}}}}
     post:
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ProviderInput'}}}}
       responses:
         "200": {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/Provider'}}}}
   /api/providers/{id}:
     parameters: [{name: id, in: path, required: true, schema: {type: integer}}]
     put:
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ProviderInput'}}}}
       responses:
         "200": {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/Provider'}}}}
     delete:
@@ -228,11 +319,13 @@ paths:
       responses:
         "200": {description: ok, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Connection'}}}}}
     post:
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ConnectionInput'}}}}
       responses:
         "200": {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/Connection'}}}}
   /api/connections/{id}:
     parameters: [{name: id, in: path, required: true, schema: {type: integer}}]
     put:
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ConnectionInput'}}}}
       responses:
         "200": {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/Connection'}}}}
     delete:
@@ -253,6 +346,7 @@ paths:
       responses:
         "200": {description: ok, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Model'}}}}}
     post:
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ModelInput'}}}}
       responses:
         "204": {description: no content}
   /api/models/{id}:
@@ -265,6 +359,7 @@ paths:
       responses:
         "200": {description: ok, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Alias'}}}}}
     post:
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/Alias'}}}}
       responses:
         "200": {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/Alias'}}}}
   /api/aliases/{alias}:
@@ -277,11 +372,13 @@ paths:
       responses:
         "200": {description: ok, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Combo'}}}}}
     post:
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ComboInput'}}}}
       responses:
         "200": {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/Combo'}}}}
   /api/combos/{id}:
     parameters: [{name: id, in: path, required: true, schema: {type: integer}}]
     put:
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ComboInput'}}}}
       responses:
         "200": {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/Combo'}}}}
     delete:
@@ -317,6 +414,7 @@ paths:
       responses:
         "200": {description: ok, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Price'}}}}}
     post:
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/Price'}}}}
       responses:
         "200": {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/Price'}}}}
   /api/pricing/{model}:
@@ -329,6 +427,7 @@ paths:
       responses:
         "200": {description: ok, content: {application/json: {schema: {type: object}}}}
     put:
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/Settings'}}}}
       responses:
         "200": {description: ok, content: {application/json: {schema: {type: object}}}}
   /api/logs/stream:
@@ -349,5 +448,6 @@ paths:
         "200": {description: ok, content: {application/json: {schema: {type: object}}}}
   /api/oauth/antigravity/exchange:
     post:
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ExchangeInput'}}}}
       responses:
         "200": {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/Connection'}}}}

@@ -47,6 +47,9 @@ Nama model yang diterima: alias, nama combo, atau `prefix/model`.
 | `GATEWAY_ANTIGRAVITY_CLIENT_ID` / `_CLIENT_SECRET` | | OAuth client Antigravity, disediakan sendiri |
 | `GATEWAY_ANTIGRAVITY_USER_AGENT` | `antigravity` | |
 | `GATEWAY_LOG_LEVEL` | `info` | |
+| `GATEWAY_KEY_MAX_CONCURRENT` | `0` | request paralel per API key (0 = bebas) |
+| `GATEWAY_KEY_RATE_PER_MINUTE` | `0` | request per menit per API key (0 = bebas) |
+| `GATEWAY_CONFIG` | | file `GATEWAY_NAMA=nilai`; env tetap menang |
 
 Kontrak admin API: [api/openapi.yaml](api/openapi.yaml).
 
@@ -60,7 +63,6 @@ penulisan ulang prompt).
 - Responses API stateless (`previous_response_id` ditolak).
 - Saat diterjemahkan antar-format, server tool (mis. web search) dan field khusus vendor tidak ikut.
 - Detail request disimpan hanya untuk key yang mengaktifkannya (maks 1 MiB, gzip).
-- Belum ada batas koneksi paralel per key.
 
 ## Pengembangan
 
