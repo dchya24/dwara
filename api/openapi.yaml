@@ -314,6 +314,11 @@ paths:
     post:
       responses:
         "200": {description: ok, content: {application/json: {schema: {type: object}}}}
+  /api/providers/{id}/upstream-models:
+    parameters: [{name: id, in: path, required: true, schema: {type: integer}}]
+    get:
+      responses:
+        "200": {description: ok, content: {application/json: {schema: {type: array, items: {type: string}}}}}
   /api/connections:
     get:
       responses:
@@ -349,6 +354,33 @@ paths:
       requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ModelInput'}}}}
       responses:
         "204": {description: no content}
+  /api/models/bulk:
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [provider_id, model_ids]
+              properties:
+                provider_id: {type: integer}
+                model_ids: {type: array, items: {type: string}}
+      responses:
+        "200": {description: ok, content: {application/json: {schema: {type: object}}}}
+  /api/models/bulk-delete:
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids]
+              properties:
+                ids: {type: array, items: {type: integer}}
+      responses:
+        "200": {description: ok, content: {application/json: {schema: {type: object}}}}
   /api/models/{id}:
     parameters: [{name: id, in: path, required: true, schema: {type: integer}}]
     delete:

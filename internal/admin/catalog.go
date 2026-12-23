@@ -219,6 +219,29 @@ func (s *Server) syncModels(_ http.ResponseWriter, r *http.Request, _ Principal)
 	return map[string]int{"synced": len(ids)}, s.Store.ReplaceSynced(r.Context(), p.ID, ids)
 }
 
+func (s *Server) upstreamModels(_ http.ResponseWriter, r *http.Request, _ Principal) (any, error) {
+	p, c, err := s.firstConnection(r)
+	if err != nil {
+		return nil, err
+	}
+	if s.Testers[p.Kind] != nil {
+		return nil, bad("this provider has no model listing; add models by hand")
+	}
+	ids, err := s.listUpstream(r.Context(), p, c)
+	if err != nil {
+		return nil, apiError{502, err.Error()}
+	}
+	seen := make(map[string]struct{}, len(ids))
+	out := make([]string, 0, len(ids))
+	for _, id := range ids {
+		if _, ok := seen[id]; !ok {
+			seen[id] = struct{}{}
+			out = append(out, id)
+		}
+	}
+	return out, nil
+}
+
 // ---- connections ----
 
 type connView struct {
@@ -347,6 +370,50 @@ func (s *Server) deleteModel(_ http.ResponseWriter, r *http.Request, _ Principal
 		return nil, err
 	}
 	return nil, s.Store.DeleteModel(r.Context(), id)
+}
+
+func (s *Server) addModelsBulk(_ http.ResponseWriter, r *http.Request, _ Principal) (any, error) {
+	var in struct {
+		ProviderID int64    `json:"provider_id"`
+		ModelIDs   []string `json:"model_ids"`
+	}
+	if err := decode(r, &in); err != nil {
+		return nil, err
+	}
+	if _, err := s.Store.GetProvider(r.Context(), in.ProviderID); err != nil {
+		return nil, bad("unknown provider")
+	}
+	seen := map[string]struct{}{}
+	ids := make([]string, 0, len(in.ModelIDs))
+	for _, raw := range in.ModelIDs {
+		id := strings.TrimSpace(raw)
+		if id == "" {
+			continue
+		}
+		if _, ok := seen[id]; !ok {
+			seen[id] = struct{}{}
+			ids = append(ids, id)
+		}
+	}
+	if len(ids) == 0 {
+		return nil, bad("at least one model_id is required")
+	}
+	n, err := s.Store.AddModels(r.Context(), in.ProviderID, ids)
+	return map[string]int{"added": n}, err
+}
+
+func (s *Server) deleteModelsBulk(_ http.ResponseWriter, r *http.Request, _ Principal) (any, error) {
+	var in struct {
+		IDs []int64 `json:"ids"`
+	}
+	if err := decode(r, &in); err != nil {
+		return nil, err
+	}
+	if len(in.IDs) == 0 {
+		return nil, bad("at least one model id is required")
+	}
+	n, err := s.Store.DeleteModels(r.Context(), in.IDs)
+	return map[string]int{"deleted": n}, err
 }
 
 func (s *Server) listAliases(_ http.ResponseWriter, r *http.Request, _ Principal) (any, error) {

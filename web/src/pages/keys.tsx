@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { api, useAction, useGet, type ApiKey, type Provider, type User } from '../api'
 import { Gate } from '../gate'
 import { useUser } from '../main'
-import { copy, FormModal, Menu, Modal, Section, Segment, Status, Table, When, type Field, type Values } from '../ui'
+import { copy, FormModal, matchesPattern, Menu, Modal, Section, Segment, Status, Table, When, type Field, type Values } from '../ui'
 
 export function Keys() {
   const me = useUser()
@@ -17,10 +17,26 @@ export function Keys() {
   const remove = useAction((id: number) => api('DELETE', `/keys/${id}`))
   const origin = location.origin
 
+  const modelList = models.data ?? []
+  const prefixPatterns = Array.from(new Set(modelList.map((m) => {
+    const i = m.indexOf('/')
+    return i > 0 ? `${m.slice(0, i)}/*` : ''
+  }).filter(Boolean))).filter((p) => admin || me.model_ceiling.length === 0 || me.model_ceiling.some((c) => matchesPattern(c, p)))
+
   const fields: Field[] = [
     { name: 'name', label: 'Nama', required: true },
-    { name: 'models', label: 'Model yang diizinkan', type: 'lines', placeholder: 'ant/*',
-      hint: `Satu per baris, boleh pakai *. Kosongkan untuk mengizinkan semua. Tersedia: ${models.data?.slice(0, 6).join(', ') || 'belum ada model'}${(models.data?.length ?? 0) > 6 ? ', …' : ''}` },
+    {
+      name: 'models',
+      label: 'Model yang diizinkan',
+      type: 'multiselect',
+      options: modelList.map((m) => ({ value: m, label: m })),
+      quickOptions: prefixPatterns,
+      allowCustom: true,
+      loading: models.isPending,
+      placeholder: 'Cari model atau ketik pola (mis. ant/*)…',
+      empty: 'Belum ada model terdaftar.',
+      hint: 'Kosongkan untuk mengizinkan semua model. Bisa pilih beberapa atau ketik pola dengan *.',
+    },
     { name: 'record_details', label: 'Simpan isi request/response (7 hari)', type: 'checkbox' },
     { name: 'expires_at', label: 'Kedaluwarsa (opsional)', type: 'datetime-local' },
     ...(edit === 'new' && admin ? [{ name: 'user_id', label: 'Pemilik', type: 'select' as const, options: [{ value: String(me.id), label: me.username }, ...((users.data as User[] | undefined) ?? []).filter((u) => u.id !== me.id).map((u) => ({ value: String(u.id), label: u.username }))] }] : []),

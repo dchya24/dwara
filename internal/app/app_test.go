@@ -311,6 +311,33 @@ func TestEmbeddingsModelsAndUsage(t *testing.T) {
 	}
 }
 
+func TestBulkModelsAndUpstream(t *testing.T) {
+	e := newEnv(t)
+	up := e.admin("GET", "/api/providers/1/upstream-models", "")
+	if !strings.Contains(up, `"m1"`) || !strings.Contains(up, `"m2"`) {
+		t.Fatal("upstream models:", up)
+	}
+	added := e.admin("POST", "/api/models/bulk", `{"provider_id":1,"model_ids":["m1","m2","m1"," "]}`)
+	if !strings.Contains(added, `"added":2`) {
+		t.Fatal("bulk add:", added)
+	}
+	var ms []struct {
+		ID      int64  `json:"id"`
+		ModelID string `json:"model_id"`
+	}
+	json.Unmarshal([]byte(e.admin("GET", "/api/models", "")), &ms)
+	if len(ms) != 2 {
+		t.Fatalf("expected 2 models, got %v", ms)
+	}
+	del := e.admin("POST", "/api/models/bulk-delete", fmt.Sprintf(`{"ids":[%d,%d]}`, ms[0].ID, ms[1].ID))
+	if !strings.Contains(del, `"deleted":2`) {
+		t.Fatal("bulk delete:", del)
+	}
+	if out := e.admin("GET", "/api/models", ""); strings.TrimSpace(out) != "[]" {
+		t.Fatal("expected empty models after bulk delete:", out)
+	}
+}
+
 func TestSessionsRolesAndCSRF(t *testing.T) {
 	e := newEnv(t)
 	e.admin("POST", "/api/users", `{"username":"vee","password":"viewer-password","role":"viewer","model_ceiling":["an/*"]}`)

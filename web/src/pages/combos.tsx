@@ -59,7 +59,7 @@ function Route({ combo }: { combo: Combo }) {
         <li key={`${m}-${i}`} className="flex min-h-9 items-center gap-3"
           style={{ paddingLeft: combo.strategy === 'fallback' ? `${Math.min(i, 6) * 1.75}rem` : 0 }}>
           {combo.strategy === 'fallback' && i > 0 && (
-            <svg width="14" height="22" fill="none" stroke="#C89B54" strokeWidth="1.5" className="-mt-3 shrink-0" aria-hidden="true"><path d="M1 0V21H14" /></svg>
+            <svg width="14" height="22" fill="none" stroke="var(--color-bronze)" strokeWidth="1.5" className="-mt-3 shrink-0" aria-hidden="true"><path d="M1 0V21H14" /></svg>
           )}
           <span className={`min-w-0 break-all ${ready(m) ? '' : 'text-muted'}`}>{m}</span>
           {ready(m) && <Status on>siap</Status>}

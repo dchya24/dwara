@@ -1,8 +1,8 @@
 @import "@fontsource-variable/inter";
 @import "tailwindcss";
 
-/* dwara "Modern Heritage Tech": dark only. Source of truth:
-   docs/panduan_desain_brand_dwara_agent_harness_guide.md */
+/* dwara "Modern Heritage Tech": dark default (Andesite Charcoal) & warm light mode (Lontar Cream).
+   Source of truth: docs/panduan_desain_brand_dwara_agent_harness_guide.md */
 @theme {
   --color-bg: #111315;      /* Andesite Charcoal */
   --color-surface: #1C1F24; /* Temple Slate */
@@ -18,7 +18,47 @@
   --radius-md: 3px;
 }
 
-:root { color-scheme: dark; accent-color: var(--color-bronze); }
+:root {
+  color-scheme: dark;
+  accent-color: var(--color-bronze);
+  --color-idle: rgba(242, 239, 233, 0.16);
+  --backdrop: rgb(17 19 21 / 0.8);
+  --brick-c0: #1C1F24;
+  --brick-c1: #23272D;
+  --brick-c2: #282D34;
+  --brick-c3: #2E333B;
+  --brick-c4: #383E47;
+  --brick-w0: #2B2722;
+  --brick-w1: #3A3126;
+  --brick-w2: #54442C;
+  --brick-w3: #7A6138;
+  --brick-w4: #A98347;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --color-bg: #F4F1EA;      /* Lontar Cream */
+  --color-surface: #FDFBF7; /* Warm Ivory Parchment */
+  --color-line: rgba(24, 26, 29, 0.10);
+  --color-bronze: #8C5E1C;  /* Burnished Bronze: AA contrast on light surfaces */
+  --color-signal: #0A786B;  /* Deep Gateway Teal */
+  --color-cream: #181A1D;   /* Andesite Ink */
+  --color-muted: #5F6670;   /* Weathered Stone */
+  --color-danger: #B8402C;  /* Deep Terracotta */
+  --color-idle: rgba(24, 26, 29, 0.14);
+  --backdrop: rgb(24 26 29 / 0.45);
+  --brick-c0: #EAE4D8;
+  --brick-c1: #E3DCCE;
+  --brick-c2: #DBD2C1;
+  --brick-c3: #D2C8B4;
+  --brick-c4: #C8BCA5;
+  --brick-w0: #DFD2BC;
+  --brick-w1: #D6C09C;
+  --brick-w2: #CCA974;
+  --brick-w3: #BE904B;
+  --brick-w4: #9C6D27;
+}
+
 body { @apply bg-bg text-cream font-sans text-sm; }
 h1, h2, .wordmark { letter-spacing: -0.02em; @apply font-bold; }
 ::placeholder { color: var(--color-muted); }
@@ -31,13 +71,15 @@ h1, h2, .wordmark { letter-spacing: -0.02em; @apply font-bold; }
   .icon-btn { @apply inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted transition-colors hover:bg-cream/8 hover:text-cream disabled:cursor-default disabled:opacity-30; }
   .link { @apply cursor-pointer text-bronze underline decoration-bronze/40 underline-offset-4 hover:decoration-bronze; }
   .input { @apply min-h-9 w-full rounded-md border border-cream/15 bg-bg px-2.5 py-1.5 hover:border-cream/30; }
-  .code { @apply overflow-x-auto rounded-md bg-surface p-4 font-mono text-[13px] leading-relaxed; }
+  .code { @apply overflow-x-auto rounded-md border border-line bg-surface p-4 font-mono text-[13px] leading-relaxed; }
 
   dialog.modal { @apply m-auto max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-lg overflow-y-auto rounded-md border border-line bg-surface p-5 text-cream md:p-6; }
   dialog.modal .code { @apply bg-bg; }
-  dialog.modal::backdrop { background: rgb(17 19 21 / 0.8); }
+  dialog.modal::backdrop { background: var(--backdrop); }
   .menu { @apply fixed m-0 min-w-44 rounded-md border border-cream/15 bg-surface p-1 text-cream; inset: auto; }
   .menu button { @apply flex min-h-9 w-full cursor-pointer items-center rounded-md px-3 text-left hover:bg-cream/8; }
+  :root[data-theme="light"] dialog.modal { box-shadow: 0 12px 32px rgb(24 26 29 / 0.14); }
+  :root[data-theme="light"] .menu, :root[data-theme="light"] .toast { box-shadow: 0 6px 20px rgb(24 26 29 / 0.10); }
 
   table { @apply w-full text-left; }
   th { @apply px-3 pb-2 align-bottom font-normal whitespace-nowrap text-muted; }
@@ -45,12 +87,12 @@ h1, h2, .wordmark { letter-spacing: -0.02em; @apply font-bold; }
   th:first-child, td:first-child { @apply pl-0; }
   th:last-child, td:last-child { @apply pr-0; }
   th.num, td.num { @apply text-right whitespace-nowrap tabular-nums; }
-  td.act { @apply w-9 py-1 text-right; }
+  td.act { @apply w-11 py-1 pl-2 text-right; }
   tr.row-link { @apply cursor-pointer; }
   tr.row-link:hover td { @apply bg-cream/4; }
 
   /* Equal columns, so stacked tables line up with each other. */
-  @media (width >= 48rem) { .aligned table { @apply table-fixed; } .aligned :is(th, td):nth-last-child(2) { @apply w-2/5; } .aligned th:last-child { @apply w-9; } }
+  @media (width >= 48rem) { .aligned table { @apply table-fixed; } .aligned :is(th, td):nth-last-child(2) { @apply w-2/5; } .aligned th:last-child { @apply w-11; } }
 
   /* Phones: each row becomes a short record instead of a clipped table. */
   @media (width < 48rem) {

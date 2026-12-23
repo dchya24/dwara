@@ -11,6 +11,7 @@ import (
 type Repository interface {
 	ActiveAdmins(ctx context.Context, except int64) (n int, err error)
 	AddModel(ctx context.Context, m Model) error
+	AddModels(ctx context.Context, providerID int64, ids []string) (int, error)
 	Aggregate(ctx context.Context, f UsageFilter, group string) ([]UsageTotals, error)
 	AliasTarget(ctx context.Context, alias string) (string, error)
 	Close() error
@@ -22,6 +23,7 @@ type Repository interface {
 	DeleteConnection(ctx context.Context, id int64) error
 	DeleteKey(ctx context.Context, id int64) error
 	DeleteModel(ctx context.Context, id int64) error
+	DeleteModels(ctx context.Context, ids []int64) (int, error)
 	DeletePrice(ctx context.Context, model string) error
 	DeleteProvider(ctx context.Context, id int64) error
 	DeleteSession(ctx context.Context, tokenHash string) error

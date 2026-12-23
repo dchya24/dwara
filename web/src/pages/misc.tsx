@@ -26,13 +26,30 @@ export function QuotaPage() {
 
 export function Users() {
   const users = useGet<User[]>('/users')
+  const models = useGet<string[]>('/model-names')
   const [edit, setEdit] = useState<User | 'new' | null>(null)
   const del = useAction((id: number) => api('DELETE', `/users/${id}`))
+  const modelList = models.data ?? []
+  const prefixPatterns = Array.from(new Set(modelList.map((m) => {
+    const i = m.indexOf('/')
+    return i > 0 ? `${m.slice(0, i)}/*` : ''
+  }).filter(Boolean)))
   const fields: Field[] = [
     { name: 'username', label: 'Username', required: true },
     { name: 'password', label: 'Password', hint: edit === 'new' ? 'Minimal 10 karakter.' : 'Minimal 10 karakter. Kosongkan agar tidak berubah.', type: 'password', required: edit === 'new' },
     { name: 'role', label: 'Role', type: 'select', options: [{ value: 'viewer', label: 'viewer' }, { value: 'admin', label: 'admin' }] },
-    { name: 'model_ceiling', label: 'Batas model untuk viewer', hint: 'Satu per baris. Kosongkan untuk mengizinkan semua.', type: 'lines' },
+    {
+      name: 'model_ceiling',
+      label: 'Batas model untuk viewer',
+      type: 'multiselect',
+      options: modelList.map((m) => ({ value: m, label: m })),
+      quickOptions: prefixPatterns,
+      allowCustom: true,
+      loading: models.isPending,
+      placeholder: 'Cari model atau ketik pola (mis. ant/*)…',
+      empty: 'Belum ada model terdaftar.',
+      hint: 'Kosongkan untuk mengizinkan semua model. Bisa pilih beberapa atau ketik pola dengan *.',
+    },
     { name: 'is_active', label: 'Aktif', type: 'checkbox' },
   ]
   async function save(v: Values) {

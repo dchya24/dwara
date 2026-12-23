@@ -29,6 +29,7 @@ func (s *Server) Register(mux *http.ServeMux) {
 	admin("DELETE /api/providers/{id}", s.deleteProvider)
 	admin("POST /api/providers/{id}/test", s.testProvider)
 	admin("POST /api/providers/{id}/sync-models", s.syncModels)
+	admin("GET /api/providers/{id}/upstream-models", s.upstreamModels)
 
 	admin("GET /api/connections", s.listConnections)
 	admin("POST /api/connections", s.saveConnection)
@@ -39,6 +40,8 @@ func (s *Server) Register(mux *http.ServeMux) {
 
 	admin("GET /api/models", s.listModels)
 	admin("POST /api/models", s.addModel)
+	admin("POST /api/models/bulk", s.addModelsBulk)
+	admin("POST /api/models/bulk-delete", s.deleteModelsBulk)
 	admin("DELETE /api/models/{id}", s.deleteModel)
 
 	admin("GET /api/aliases", s.listAliases)

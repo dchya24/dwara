@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { api, coolingDown, isReady, useAction, useGet, type Connection, type Model, type Provider, type TestResult } from '../api'
 import { ask, toast } from '../notify'
-import { FormModal, Labeled, Menu, Modal, Page, Status, Table, When, type Field, type Values } from '../ui'
+import { copy, FormModal, Labeled, Menu, Modal, Page, Status, Table, When, type Field, type Values } from '../ui'
 
 const providerFields: Field[] = [
   { name: 'kind', label: 'Jenis', type: 'select', options: [{ value: 'openai', label: 'OpenAI-compatible' }, { value: 'anthropic', label: 'Anthropic-compatible' }, { value: 'antigravity', label: 'Antigravity (Google OAuth)' }] },
@@ -24,9 +24,10 @@ export function Providers() {
   const models = useGet<Model[]>('/models')
   const [editP, setEditP] = useState<Provider | 'new' | null>(null)
   const [editC, setEditC] = useState<{ provider: number; conn?: Connection } | null>(null)
-  const [addModel, setAddModel] = useState<number | null>(null)
+  const [addModel, setAddModel] = useState<Provider | null>(null)
   const [oauth, setOauth] = useState<number | null>(null)
   const del = useAction((path: string) => api('DELETE', path))
+  const bulkDel = useAction((ids: number[]) => api<{ deleted: number }>('POST', '/models/bulk-delete', { ids }), (r) => toast(`${r.deleted} model dihapus`))
   const post = useAction((path: string) => api('POST', path, {}))
   const test = useAction((path: string) => api<TestResult>('POST', path, {}), (r) => r.ok ? toast('Koneksi berhasil') : toast(`Tes gagal: ${r.error}`, true))
   const sync = useAction((id: number) => api<{ synced: number }>('POST', `/providers/${id}/sync-models`, {}), (r) => toast(`${r.synced} model disinkron`))
@@ -84,8 +85,21 @@ export function Providers() {
                     { label: 'Hapus', confirm: `Hapus koneksi ${c.name}?`, run: () => del.mutate(`/connections/${c.id}`) },
                   ]} />,
                 ])} />
-              <Models list={models.data?.filter((m) => m.provider_id === p.id) ?? []} onAdd={() => setAddModel(p.id)}
-                onDelete={async (m) => { if (await ask(`Hapus model ${m.model_id}?`, 'Hapus')) del.mutate(`/models/${m.id}`) }} />
+              <Models
+                prefix={p.prefix}
+                list={models.data?.filter((m) => m.provider_id === p.id) ?? []}
+                canSync={!google}
+                syncing={sync.isPending && sync.variables === p.id}
+                deleting={bulkDel.isPending}
+                onSync={() => sync.mutate(p.id)}
+                onAdd={() => setAddModel(p)}
+                onDelete={async (m) => { if (await ask(`Hapus model ${m.model_id}?`, 'Hapus')) del.mutate(`/models/${m.id}`) }}
+                onBulkDelete={async (ids) => {
+                  if (!await ask(`Hapus ${ids.length} model terpilih?`, `Hapus ${ids.length} model`)) return false
+                  await bulkDel.mutateAsync(ids)
+                  return true
+                }}
+              />
               </div>
             </section>
           )
@@ -93,39 +107,190 @@ export function Providers() {
       </div>
       {editP && <FormModal title="Provider" fields={providerFields} initial={editP === 'new' ? { is_active: true } : editP} onSubmit={saveProvider} onClose={() => setEditP(null)} />}
       {editC && <FormModal title="Koneksi" fields={connFields} initial={editC.conn ?? { is_active: true, priority: 100 }} onSubmit={saveConn} onClose={() => setEditC(null)} />}
-      {addModel !== null && <FormModal title="Tambah model" fields={[{ name: 'model_id', label: 'ID model', required: true }]}
-        onSubmit={async (v) => { await api('POST', '/models', { ...v, provider_id: addModel }); await models.refetch() }} onClose={() => setAddModel(null)} />}
+      {addModel && (
+        <AddModelsModal
+          provider={addModel}
+          existing={models.data?.filter((m) => m.provider_id === addModel.id).map((m) => m.model_id) ?? []}
+          onDone={async () => { await models.refetch(); setAddModel(null) }}
+          onClose={() => setAddModel(null)}
+        />
+      )}
       {oauth !== null && <OAuth provider={oauth} onClose={() => { setOauth(null); void conns.refetch() }} />}
     </Page>
   )
 }
 
-/** Closed it names the first few models; open it lists, filters and removes them. */
-function Models({ list, onAdd, onDelete }: { list: Model[]; onAdd: () => void; onDelete: (m: Model) => void }) {
+function Models({ prefix, list, canSync, syncing, deleting, onSync, onAdd, onDelete, onBulkDelete }: {
+  prefix: string; list: Model[]; canSync: boolean; syncing: boolean; deleting: boolean
+  onSync: () => void; onAdd: () => void; onDelete: (m: Model) => void; onBulkDelete: (ids: number[]) => Promise<boolean>
+}) {
   const [filter, setFilter] = useState('')
+  const [expanded, setExpanded] = useState(false)
+  const [selecting, setSelecting] = useState(false)
+  const [picked, setPicked] = useState<number[]>([])
   const shown = list.filter((m) => m.model_id.toLowerCase().includes(filter.toLowerCase()))
+  const limit = 12
+  const visible = filter || expanded || selecting ? shown : shown.slice(0, limit)
+  const validPicked = picked.filter((id) => list.some((m) => m.id === id))
+  const pickedSet = new Set(validPicked)
+
+  const toggle = (id: number) => setPicked((p) => p.includes(id) ? p.filter((x) => x !== id) : [...p, id])
+  const exitSelect = () => { setSelecting(false); setPicked([]) }
+
   return (
-    <details className="group">
-      <summary className="flex min-h-9 cursor-pointer items-center gap-3 border-t border-line">
-        <span className="shrink-0 font-medium">{list.length} model</span>
-        <span className="truncate text-muted group-open:hidden">{list.slice(0, 8).map((m) => m.model_id).join(', ')}</span>
-        <svg width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.5" className="ml-auto shrink-0 group-open:rotate-180" aria-hidden="true"><path d="M2 4l4 4 4-4" /></svg>
-      </summary>
-      <div className="pt-3">
-        <div className="mb-2 flex flex-wrap gap-2">
-          {list.length > 12 && <input className="input !w-60" aria-label="Cari model" placeholder="Cari model" value={filter} onChange={(e) => setFilter(e.target.value)} />}
-          <button className="btn" onClick={onAdd}>Tambah model manual</button>
+    <div className="mt-5 border-t border-line pt-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+          <span className="font-medium">Model <span className="font-normal text-muted tabular-nums">({list.length})</span></span>
+          {selecting
+            ? <span className="text-xs text-muted tabular-nums">{validPicked.length} dipilih</span>
+            : list.length > 0 && <span className="text-xs text-muted">Klik model untuk salin ID</span>}
         </div>
-        <ul className="grid max-h-80 gap-x-6 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
-          {shown.map((m) => (
-            <li key={m.id} className="flex items-center justify-between gap-2">
-              <span className="min-w-0 truncate" title={m.model_id}>{m.model_id}</span>
-              <button className="icon-btn" aria-label={`Hapus ${m.model_id}`} onClick={() => onDelete(m)}>×</button>
-            </li>
-          ))}
-        </ul>
+        <div className="flex flex-wrap items-center gap-2">
+          {list.length > 8 && <input className="input !min-h-8 !w-44 py-1 text-xs" aria-label="Cari model" placeholder="Cari model…" value={filter} onChange={(e) => setFilter(e.target.value)} />}
+          {selecting ? (
+            <>
+              <button type="button" className="btn !min-h-8 px-3 text-xs" onClick={() => setPicked(shown.map((m) => m.id))}>Pilih semua ({shown.length})</button>
+              {validPicked.length > 0 && <button type="button" className="btn !min-h-8 px-3 text-xs" onClick={() => setPicked([])}>Kosongkan</button>}
+              <button type="button" className="btn btn-danger !min-h-8 px-3 text-xs" disabled={validPicked.length === 0 || deleting}
+                onClick={async () => { if (await onBulkDelete(validPicked)) exitSelect() }}>Hapus ({validPicked.length})</button>
+              <button type="button" className="btn !min-h-8 px-3 text-xs" onClick={exitSelect}>Selesai</button>
+            </>
+          ) : (
+            <>
+              {list.length > 0 && <button type="button" className="btn !min-h-8 px-3 text-xs" onClick={() => { setSelecting(true); setPicked([]) }}>Pilih</button>}
+              {canSync && <button type="button" className="btn !min-h-8 px-3 text-xs" disabled={syncing} onClick={onSync}>{syncing ? 'Menyinkron…' : 'Sinkron model'}</button>}
+              <button type="button" className="btn !min-h-8 px-3 text-xs" onClick={onAdd}>+ Tambah model</button>
+            </>
+          )}
+        </div>
       </div>
-    </details>
+      {list.length === 0 ? (
+        <p className="mt-3 rounded-md border border-dashed border-line px-3.5 py-2.5 text-muted">
+          {canSync ? 'Belum ada model. Klik Sinkron model untuk mengambil daftar dari provider, atau tambah manual.' : 'Belum ada model. Klik + Tambah model untuk mendaftarkan ID model.'}
+        </p>
+      ) : shown.length === 0 ? (
+        <p className="mt-3 text-muted">Tidak ada model yang cocok dengan “{filter}”.</p>
+      ) : (
+        <>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {visible.map((m) => selecting ? (
+              <li key={m.id} className="max-w-full">
+                <label className={`inline-flex min-h-8 max-w-full cursor-pointer items-center gap-2 rounded-md border px-2.5 font-mono text-[13px] transition-colors ${pickedSet.has(m.id) ? 'border-bronze bg-bronze/12 text-cream' : 'border-line bg-surface text-cream hover:border-cream/25'}`}>
+                  <input type="checkbox" className="size-3.5 shrink-0" checked={pickedSet.has(m.id)} onChange={() => toggle(m.id)} />
+                  <span className="truncate"><span className="text-muted">{prefix}/</span>{m.model_id}</span>
+                </label>
+              </li>
+            ) : (
+              <li key={m.id} className="inline-flex max-w-full items-center gap-1 rounded-md border border-line bg-surface pl-2.5 pr-1">
+                <button type="button" className="min-h-8 min-w-0 cursor-pointer truncate font-mono text-[13px] transition-colors hover:text-bronze"
+                  title={`Salin ${prefix}/${m.model_id}`} onClick={() => copy(`${prefix}/${m.model_id}`)}>
+                  <span className="text-muted">{prefix}/</span>{m.model_id}
+                </button>
+                <button type="button" className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted transition-colors hover:bg-cream/8 hover:text-danger"
+                  aria-label={`Hapus ${m.model_id}`} onClick={() => onDelete(m)}>×</button>
+              </li>
+            ))}
+          </ul>
+          {!filter && !selecting && shown.length > limit && (
+            <button type="button" className="link mt-3 text-xs" onClick={() => setExpanded((e) => !e)}>
+              {expanded ? 'Tampilkan lebih sedikit' : `Tampilkan semua ${shown.length} model`}
+            </button>
+          )}
+        </>
+      )}
+    </div>
+  )
+}
+
+function AddModelsModal({ provider, existing, onDone, onClose }: {
+  provider: Provider; existing: string[]; onDone: () => Promise<void>; onClose: () => void
+}) {
+  const canList = provider.kind !== 'antigravity'
+  const upstream = useGet<string[]>(canList ? `/providers/${provider.id}/upstream-models` : '/model-names')
+  const [search, setSearch] = useState('')
+  const [picked, setPicked] = useState<string[]>([])
+  const [manual, setManual] = useState('')
+  const existingSet = new Set(existing)
+  const upstreamList = canList ? (upstream.data ?? []) : []
+  const filtered = upstreamList.filter((id) => id.toLowerCase().includes(search.toLowerCase()))
+  const selectable = filtered.filter((id) => !existingSet.has(id))
+  const pickedSet = new Set(picked)
+
+  const manualIds = manual.split('\n').map((s) => s.trim()).filter(Boolean)
+  const toAdd = Array.from(new Set([...picked, ...manualIds]))
+  const save = useAction(
+    () => api<{ added: number }>('POST', '/models/bulk', { provider_id: provider.id, model_ids: toAdd }),
+    async (r) => { toast(`${r.added} model ditambahkan`); await onDone() },
+  )
+
+  const toggle = (id: string) => setPicked((p) => p.includes(id) ? p.filter((x) => x !== id) : [...p, id])
+
+  return (
+    <Modal title={`Tambah model · ${provider.name}`} onClose={onClose}>
+      <div className="space-y-5">
+        {canList && (
+          <div>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <span className="font-medium">Dari provider</span>
+              <div className="flex items-center gap-3 text-xs">
+                {upstreamList.length > 0 && selectable.length > 0 && (
+                  <button type="button" className="link" onClick={() => setPicked((p) => Array.from(new Set([...p, ...selectable])))}>
+                    Pilih semua ({selectable.length})
+                  </button>
+                )}
+                {picked.length > 0 && (
+                  <button type="button" className="link" onClick={() => setPicked([])}>Kosongkan ({picked.length})</button>
+                )}
+                <button type="button" className="link" disabled={upstream.isFetching} onClick={() => void upstream.refetch()}>
+                  {upstream.isFetching ? 'Memuat…' : 'Muat ulang'}
+                </button>
+              </div>
+            </div>
+            {upstream.isPending ? (
+              <p className="rounded-md border border-line bg-bg px-3.5 py-3 text-muted">Mengambil daftar model dari provider…</p>
+            ) : upstream.error ? (
+              <p className="rounded-md border border-danger/40 bg-bg px-3.5 py-2.5 text-danger">
+                Gagal mengambil daftar: {upstream.error.message}. Anda tetap bisa menambah manual di bawah.
+              </p>
+            ) : upstreamList.length === 0 ? (
+              <p className="rounded-md border border-line bg-bg px-3.5 py-2.5 text-muted">Provider tidak mengembalikan daftar model.</p>
+            ) : (
+              <div className="space-y-2">
+                <input className="input" aria-label="Cari model dari provider" placeholder={`Cari dari ${upstreamList.length} model…`} value={search} onChange={(e) => setSearch(e.target.value)} />
+                <ul className="max-h-56 divide-y divide-line overflow-y-auto rounded-md border border-line bg-bg">
+                  {filtered.length === 0 && <li className="px-3 py-2.5 text-muted">Tidak ada model yang cocok.</li>}
+                  {filtered.map((id) => {
+                    const has = existingSet.has(id)
+                    const checked = has || pickedSet.has(id)
+                    return (
+                      <li key={id}>
+                        <label className={`flex min-h-9 items-center justify-between gap-2 px-3 py-1.5 font-mono text-[13px] ${has ? 'text-muted' : 'cursor-pointer hover:bg-cream/4'}`}>
+                          <span className="flex min-w-0 items-center gap-2.5">
+                            <input type="checkbox" className="size-4 shrink-0" disabled={has} checked={checked} onChange={() => toggle(id)} />
+                            <span className="truncate">{id}</span>
+                          </span>
+                          {has && <span className="shrink-0 font-sans text-xs text-muted">sudah ada</span>}
+                        </label>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
+        <Labeled label="Tambah manual (satu ID per baris)" hint={`Dipanggil klien sebagai ${provider.prefix}/<id-model>.`}>
+          <textarea className="input font-mono" rows={3} placeholder={'gpt-4o-mini\nclaude-sonnet-4-5'} value={manual} onChange={(e) => setManual(e.target.value)} />
+        </Labeled>
+        <div className="flex justify-end gap-2">
+          <button type="button" className="btn" onClick={onClose}>Batal</button>
+          <button type="button" className="btn btn-primary" disabled={toAdd.length === 0 || save.isPending} onClick={() => save.mutate()}>
+            {save.isPending ? 'Menyimpan…' : toAdd.length > 0 ? `Tambah ${toAdd.length} model` : 'Tambah'}
+          </button>
+        </div>
+      </div>
+    </Modal>
   )
 }
 

@@ -9,8 +9,8 @@ const tiers = steps.slice(1, -2).filter(([, y], i, a) => a[i + 1]?.[1] === y)
 export function Tower({ x, y, w, h, plain }: { x: number; y: number; w: number; h: number; plain?: boolean }) {
   // A negative width builds the left half; plain leaves one wide course free for lettering.
   return (
-    <g stroke="#C89B54" strokeLinejoin="round">
-      <path d={`M${steps.map(([a, b]) => `${x + a * w} ${y + b * h}`).join('L')}Z`} fill="#1C1F24" strokeWidth="2" />
+    <g stroke="var(--color-bronze)" strokeLinejoin="round">
+      <path d={`M${steps.map(([a, b]) => `${x + a * w} ${y + b * h}`).join('L')}Z`} fill="var(--color-surface)" strokeWidth="2" />
       <path d={tiers.filter(([, b]) => !plain || b !== .675).map(([a, b]) => `M${x} ${y + b * h}H${x + a * w}`).join('')} strokeWidth="1" opacity=".55" />
     </g>
   )
@@ -122,11 +122,11 @@ export function Gate({ keys, admin }: { keys?: ApiKey[]; admin: boolean }) {
             <Tower x={mid + pass / 2} y={top} w={tw} h={body} plain />
             {streams.map((l) => (
               <g key={l.key}>
-                {l.size > 0 && <path d={l.d} stroke="#111315" strokeWidth={l.size + 2} />}
-                <path d={l.d} stroke={l.size ? '#2DD4BF' : 'rgba(242,239,233,.16)'} strokeWidth={Math.max(l.size - 1, 1)} />
+                {l.size > 0 && <path d={l.d} stroke="var(--color-bg)" strokeWidth={l.size + 2} />}
+                <path d={l.d} stroke={l.size ? 'var(--color-signal)' : 'var(--color-idle)'} strokeWidth={Math.max(l.size - 1, 1)} />
               </g>
             ))}
-            {failed > 0 && <rect x={mid + band / 2 - Math.max(stub, 2)} y={turn} width={Math.max(stub, 2)} height={body * .18} fill="#E5806B" />}
+            {failed > 0 && <rect x={mid + band / 2 - Math.max(stub, 2)} y={turn} width={Math.max(stub, 2)} height={body * .18} fill="var(--color-danger)" />}
           </svg>
         )}
         {/* The counts are cut into the stone on either side of the passage. */}

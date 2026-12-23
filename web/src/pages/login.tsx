@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { api } from '../api'
 import { Masonry } from '../masonry'
+import { ThemeToggle } from '../theme'
 import { Labeled } from '../ui'
 
 export function Login() {
@@ -21,7 +22,8 @@ export function Login() {
   return (
     <main className="grid min-h-dvh grid-rows-[34dvh_1fr] lg:grid-cols-[minmax(0,1fr)_30rem] lg:grid-rows-1">
       <div className="overflow-hidden lg:sticky lg:top-0 lg:h-dvh"><Masonry className="size-full" /></div>
-      <form onSubmit={submit} className="flex flex-col bg-surface px-6 py-8 sm:px-12 lg:px-14 lg:py-14">
+      <form onSubmit={submit} className="relative flex flex-col border-t border-line bg-surface px-6 py-8 sm:px-12 lg:border-t-0 lg:border-l lg:px-14 lg:py-14">
+        <div className="absolute top-4 right-4"><ThemeToggle /></div>
         <div className="w-full max-w-md max-lg:mx-auto lg:my-auto">
           <h1 className="wordmark text-6xl leading-none lg:text-7xl">dwara</h1>
           <p className="mt-4 text-lg">One gateway to every intelligence.</p>

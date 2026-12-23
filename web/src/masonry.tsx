@@ -19,9 +19,9 @@ add(1, 238, true); add(1, 250, true); add(1, 262, true) // plinth
 add(7, 276); add(2, 292, true); add(5, 300); add(2, 316, true)
 add(GROUND, 1500)
 
-// Temple Slate in steps, then the same stone catching bronze light near the opening.
-const cold = ['#1C1F24', '#23272D', '#282D34', '#2E333B', '#383E47']
-const warm = ['#2B2722', '#3A3126', '#54442C', '#7A6138', '#A98347']
+// Stone courses in steps, then the same stone catching bronze light near the opening.
+const cold = ['var(--brick-c0)', 'var(--brick-c1)', 'var(--brick-c2)', 'var(--brick-c3)', 'var(--brick-c4)']
+const warm = ['var(--brick-w0)', 'var(--brick-w1)', 'var(--brick-w2)', 'var(--brick-w3)', 'var(--brick-w4)']
 
 /** A fixed pseudo-random value per brick, so the wall never changes between visits. */
 const rand = (a: number, b: number) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v) }

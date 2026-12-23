@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client'
 import { api, isReady, setCsrf, useGet, type Connection, type Provider, type Session, type User } from './api'
 import './index.css'
 import { Notices } from './notify'
+import { ThemeToggle } from './theme'
 import { Brand, Status } from './ui'
 import { Combos } from './pages/combos'
 import { Keys } from './pages/keys'
@@ -81,7 +82,11 @@ function Layout() {
         <aside className="shrink-0 border-b border-line px-4 pt-3 pb-2 md:px-10 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-60 lg:flex-col lg:overflow-y-auto lg:border-r lg:border-b-0 lg:px-7 lg:py-9">
           <div className="flex items-center justify-between lg:mb-12">
             <Link to="/" aria-label="dwara, halaman depan"><Brand /></Link>
-            <div className="lg:hidden"><Account name={me.data.username} /></div>
+            <div className="flex items-center gap-2 lg:hidden">
+              <ThemeToggle />
+              <Account name={me.data.username} />
+            </div>
+            <div className="hidden lg:block"><ThemeToggle /></div>
           </div>
           <nav aria-label="Utama" className="-mx-4 flex gap-6 overflow-x-auto px-4 [mask-image:linear-gradient(to_right,black_calc(100%-24px),transparent)] md:-mx-10 md:px-10 lg:mx-0 lg:flex-col lg:gap-5 lg:overflow-visible lg:px-0 lg:[mask-image:none]">
             {nav.map((group) => {

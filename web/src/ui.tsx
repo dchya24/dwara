@@ -4,10 +4,10 @@ import { ask, toast } from './notify'
 /** The split gate of the logo, without its tile so it sits on any surface. */
 export function Mark({ className }: { className?: string }) {
   return (
-    <svg viewBox="26 24 76 84" fill="none" stroke="#C89B54" strokeWidth="4" strokeLinejoin="round" className={className} aria-hidden="true">
+    <svg viewBox="26 24 76 84" fill="none" stroke="var(--color-bronze)" strokeWidth="4" strokeLinejoin="round" className={className} aria-hidden="true">
       <path d="M52 104V28L46 32V42H40V50H36V58H32V104H52Z" />
       <path d="M76 104V28L82 32V42H88V50H92V58H96V104H76Z" />
-      <circle cx="64" cy="64" r="5" fill="#2DD4BF" stroke="none" />
+      <circle cx="64" cy="64" r="5" fill="var(--color-signal)" stroke="none" />
     </svg>
   )
 }
@@ -165,10 +165,14 @@ export type Field = {
   name: string
   label: string
   hint?: string
-  type?: 'text' | 'password' | 'number' | 'select' | 'checkbox' | 'lines' | 'datetime-local'
+  type?: 'text' | 'password' | 'number' | 'select' | 'multiselect' | 'checkbox' | 'lines' | 'datetime-local'
   options?: { value: string; label: string }[]
+  quickOptions?: string[]
   placeholder?: string
   required?: boolean
+  allowCustom?: boolean
+  loading?: boolean
+  empty?: string
 }
 export type Values = Record<string, any>
 
@@ -179,6 +183,147 @@ export function Labeled({ label, hint, children }: { label: string; hint?: strin
       {children}
       {hint && <span className="mt-1.5 block break-words text-muted">{hint}</span>}
     </label>
+  )
+}
+
+export function matchesPattern(pattern: string, s: string) {
+  const parts = pattern.split('*')
+  if (parts.length === 1) return pattern === s
+  if (!s.startsWith(parts[0])) return false
+  let rest = s.slice(parts[0].length)
+  for (let i = 1; i < parts.length - 1; i++) {
+    const idx = rest.indexOf(parts[i])
+    if (idx < 0) return false
+    rest = rest.slice(idx + parts[i].length)
+  }
+  return rest.endsWith(parts[parts.length - 1])
+}
+
+function OptionLabel({ text }: { text: string }) {
+  const slash = text.indexOf('/')
+  if (slash <= 0) return <>{text}</>
+  return <><span className="text-muted">{text.slice(0, slash + 1)}</span>{text.slice(slash + 1)}</>
+}
+
+export function MultiSelect({ label, hint, placeholder, options, quickOptions = [], value, allowCustom, loading, empty, onChange }: {
+  label: string; hint?: string; placeholder?: string; options: { value: string; label: string }[]; quickOptions?: string[]
+  value: string[]; allowCustom?: boolean; loading?: boolean; empty?: string; onChange: (v: string[]) => void
+}) {
+  const labelId = useId()
+  const [query, setQuery] = useState('')
+  const trimmed = query.trim()
+  const q = trimmed.toLowerCase()
+  const selectedSet = new Set(value)
+  const wildcards = value.filter((v) => v.includes('*'))
+  const filtered = options.filter((o) => !q || o.label.toLowerCase().includes(q) || o.value.toLowerCase().includes(q))
+  const unselectedFiltered = filtered.filter((o) => !selectedSet.has(o.value))
+  const shownQuick = quickOptions.filter((p) => !q || p.toLowerCase().includes(q))
+  const exactOption = options.find((o) => o.value === trimmed)
+  const canAddCustom = !!allowCustom && !!trimmed && !selectedSet.has(trimmed) && !exactOption
+
+  const toggle = (item: string) => onChange(selectedSet.has(item) ? value.filter((x) => x !== item) : [...value, item])
+  const addCustom = () => {
+    if (!trimmed) return
+    if (!selectedSet.has(trimmed)) onChange([...value, trimmed])
+    setQuery('')
+  }
+
+  return (
+    <div role="group" aria-labelledby={labelId} className="space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span id={labelId} className="font-medium">{label}</span>
+        <div className="flex items-center gap-3 text-xs">
+          {unselectedFiltered.length > 0 && (
+            <button type="button" className="link" onClick={() => onChange(Array.from(new Set([...value, ...unselectedFiltered.map((o) => o.value)])))}>
+              Pilih semua ({unselectedFiltered.length})
+            </button>
+          )}
+          {value.length > 0 && (
+            <button type="button" className="link" onClick={() => onChange([])}>Kosongkan ({value.length})</button>
+          )}
+        </div>
+      </div>
+
+      {value.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {value.map((item) => (
+            <span key={item} className="inline-flex max-w-full items-center gap-1 rounded-md border border-bronze/40 bg-bronze/12 py-0.5 pl-2 pr-1 font-mono text-xs text-cream">
+              <span className="truncate">{item}</span>
+              <button type="button" className="inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted transition-colors hover:bg-cream/10 hover:text-cream"
+                aria-label={`Hapus ${item}`} onClick={() => toggle(item)}>×</button>
+            </span>
+          ))}
+        </div>
+      )}
+
+      <input className="input" type="text" aria-label={`Cari ${label}`}
+        placeholder={placeholder ?? (allowCustom ? 'Cari atau ketik pola…' : 'Cari…')}
+        value={query} onChange={(e) => setQuery(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter') return
+          e.preventDefault()
+          if (!trimmed) return
+          if (exactOption) {
+            if (!selectedSet.has(exactOption.value)) onChange([...value, exactOption.value])
+            setQuery('')
+          } else if (allowCustom) {
+            addCustom()
+          } else if (filtered.length === 1) {
+            if (!selectedSet.has(filtered[0].value)) onChange([...value, filtered[0].value])
+            setQuery('')
+          }
+        }} />
+
+      {shownQuick.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-xs text-muted">Provider:</span>
+          {shownQuick.map((p) => {
+            const active = selectedSet.has(p)
+            return (
+              <button key={p} type="button" aria-pressed={active} onClick={() => toggle(p)}
+                className={`cursor-pointer rounded-md border px-2 py-0.5 font-mono text-xs transition-colors ${active ? 'border-bronze bg-bronze/15 text-cream' : 'border-line bg-bg text-muted hover:border-cream/25 hover:text-cream'}`}>
+                {p}
+              </button>
+            )
+          })}
+        </div>
+      )}
+
+      {loading ? (
+        <p className="rounded-md border border-line bg-bg px-3 py-2.5 text-muted">Memuat daftar…</p>
+      ) : (
+        <ul className="max-h-48 divide-y divide-line overflow-y-auto rounded-md border border-line bg-bg">
+          {canAddCustom && (
+            <li>
+              <button type="button" className="flex min-h-9 w-full cursor-pointer items-center gap-2 px-3 py-1.5 text-left font-mono text-[13px] text-bronze transition-colors hover:bg-cream/4"
+                onClick={addCustom}>
+                <span>{trimmed.includes('*') ? `+ Tambah pola “${trimmed}”` : `+ Tambah “${trimmed}”`}</span>
+              </button>
+            </li>
+          )}
+          {filtered.length === 0 && !canAddCustom && (
+            <li className="px-3 py-2.5 text-muted">{options.length === 0 ? (empty ?? 'Belum ada pilihan.') : 'Tidak ada pilihan yang cocok.'}</li>
+          )}
+          {filtered.map((o) => {
+            const checked = selectedSet.has(o.value)
+            const coveredBy = !checked ? wildcards.find((w) => matchesPattern(w, o.value)) : undefined
+            return (
+              <li key={o.value}>
+                <label className="flex min-h-9 cursor-pointer items-center justify-between gap-2 px-3 py-1.5 font-mono text-[13px] transition-colors hover:bg-cream/4">
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <input type="checkbox" className="size-4 shrink-0" checked={checked} onChange={() => toggle(o.value)} />
+                    <span className="truncate"><OptionLabel text={o.label} /></span>
+                  </span>
+                  {coveredBy && <span className="shrink-0 font-sans text-xs text-muted">via {coveredBy}</span>}
+                </label>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+
+      {hint && <p className="break-words text-muted">{hint}</p>}
+    </div>
   )
 }
 
@@ -193,6 +338,7 @@ export function FormModal({ title, fields, initial, onSubmit, onClose }: {
       const x = initial?.[f.name]
       out[f.name] = f.type === 'checkbox' ? !!x
         : f.type === 'lines' ? (x ?? []).join('\n')
+        : f.type === 'multiselect' ? (Array.isArray(x) ? x : [])
         : x ?? (f.type === 'select' ? f.options?.[0]?.value ?? '' : '')
     }
     return out
@@ -208,6 +354,7 @@ export function FormModal({ title, fields, initial, onSubmit, onClose }: {
     for (const f of fields) {
       const x = v[f.name]
       if (f.type === 'lines') out[f.name] = String(x).split('\n').map((s) => s.trim()).filter(Boolean)
+      else if (f.type === 'multiselect') out[f.name] = Array.from(new Set((Array.isArray(x) ? x : []).map((s) => String(s).trim()).filter(Boolean)))
       else if (f.type === 'number') out[f.name] = x === '' ? undefined : Number(x)
       else out[f.name] = x
     }
@@ -229,6 +376,11 @@ export function FormModal({ title, fields, initial, onSubmit, onClose }: {
             <input type="checkbox" className="size-4" checked={v[f.name]} onChange={(e) => setV({ ...v, [f.name]: e.target.checked })} />
             {f.label}
           </label>
+        ) : f.type === 'multiselect' ? (
+          <MultiSelect key={f.name} label={f.label} hint={f.hint} placeholder={f.placeholder}
+            options={f.options ?? []} quickOptions={f.quickOptions} value={v[f.name] ?? []}
+            allowCustom={f.allowCustom} loading={f.loading} empty={f.empty}
+            onChange={(next) => setV({ ...v, [f.name]: next })} />
         ) : (
           <Labeled key={f.name} label={f.label} hint={f.hint}>
             {f.type === 'select' ? (

@@ -182,6 +182,38 @@ func (s *Store) ReplaceSynced(ctx context.Context, providerID int64, ids []strin
 	return nil
 }
 
+func (s *Store) AddModels(ctx context.Context, providerID int64, ids []string) (int, error) {
+	n := 0
+	err := s.Tx(ctx, func(tx *sql.Tx) error {
+		for _, id := range ids {
+			if _, err := tx.ExecContext(ctx, `INSERT INTO models(provider_id,model_id,display_name,ctx_len,is_custom) VALUES(?,?,'',0,1)
+ ON CONFLICT(provider_id,model_id) DO UPDATE SET is_custom=1`, providerID, id); err != nil {
+				return err
+			}
+			n++
+		}
+		return nil
+	})
+	return n, err
+}
+
 func (s *Store) DeleteModel(ctx context.Context, id int64) error {
 	return affected(s.DB.ExecContext(ctx, `DELETE FROM models WHERE id=?`, id))
+}
+
+func (s *Store) DeleteModels(ctx context.Context, ids []int64) (int, error) {
+	var total int64
+	err := s.Tx(ctx, func(tx *sql.Tx) error {
+		for _, id := range ids {
+			res, err := tx.ExecContext(ctx, `DELETE FROM models WHERE id=?`, id)
+			if err != nil {
+				return err
+			}
+			if n, _ := res.RowsAffected(); n > 0 {
+				total += n
+			}
+		}
+		return nil
+	})
+	return int(total), err
 }
