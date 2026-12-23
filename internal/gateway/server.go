@@ -36,8 +36,9 @@ type Options struct {
 	MaxBody int64
 	// Secret returns the usable upstream credential of a connection,
 	// refreshing it first when force is true or it is about to expire.
-	Secret func(ctx context.Context, p store.Provider, c store.Connection, force bool) (string, error)
-	Record func(Record) // nil = no accounting
+	Secret   func(ctx context.Context, p store.Provider, c store.Connection, force bool) (string, error)
+	Record   func(Record) // nil = no accounting
+	Backends map[string]Backend
 }
 
 type Server struct {

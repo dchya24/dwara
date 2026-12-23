@@ -30,11 +30,6 @@ type Backend interface {
 	DecodeStream(r io.Reader, emit func(canon.Event) error) error
 }
 
-var backends = map[string]Backend{}
-
-// RegisterBackend adds a provider kind; call before serving.
-func RegisterBackend(kind string, b Backend) { backends[kind] = b }
-
 type head struct {
 	Model         string `json:"model"`
 	Stream        bool   `json:"stream"`
@@ -150,11 +145,16 @@ func (s *Server) chat(w http.ResponseWriter, r *http.Request, c *call) {
 			case provider.KindAnthropic:
 				body, err = anthropic.EncodeRequest(&req)
 			default:
-				b := backends[kind]
+				b := s.Backends[kind]
 				if b == nil {
 					return nil, errors.New("unsupported provider kind " + kind)
 				}
-				return b.Do(ctx, t.Provider, conn, secret, &req)
+				resp, err := b.Do(ctx, t.Provider, conn, secret, &req)
+				var ce interface{ ClientError() bool }
+				if errors.As(err, &ce) {
+					return nil, &clientError{err}
+				}
+				return resp, err
 			}
 		}
 		if err != nil {
@@ -329,14 +329,14 @@ func customTools(r *canon.Request) map[string]bool {
 	return m
 }
 
-func decodeStream(kind string, r io.Reader, emit func(canon.Event) error) error {
+func (s *Server) decodeStream(kind string, r io.Reader, emit func(canon.Event) error) error {
 	switch kind {
 	case provider.KindOpenAI:
 		return openai.DecodeStream(r, emit)
 	case provider.KindAnthropic:
 		return anthropic.DecodeStream(r, emit)
 	}
-	return backends[kind].DecodeStream(r, emit)
+	return s.Backends[kind].DecodeStream(r, emit)
 }
 
 // translate converts the upstream response into the client's format.
@@ -355,7 +355,7 @@ func (s *Server) translate(out *client, resp *http.Response, c *call, req *canon
 		}
 		out.header("text/event-stream; charset=utf-8")
 		started := false
-		err := decodeStream(kind, resp.Body, func(e canon.Event) error {
+		err := s.decodeStream(kind, resp.Body, func(e canon.Event) error {
 			if e.Type == canon.EvStart {
 				started = true
 				if e.Model == "" {
@@ -385,7 +385,7 @@ func (s *Server) translate(out *client, resp *http.Response, c *call, req *canon
 	var err error
 	// Some backends only stream; fold their stream into one response.
 	if strings.HasPrefix(resp.Header.Get("Content-Type"), "text/event-stream") {
-		err = decodeStream(kind, resp.Body, func(e canon.Event) error { acc.Add(e); return nil })
+		err = s.decodeStream(kind, resp.Body, func(e canon.Event) error { acc.Add(e); return nil })
 		res = &acc.R
 	} else {
 		var b []byte

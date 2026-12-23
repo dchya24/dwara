@@ -91,7 +91,10 @@ func reply(w http.ResponseWriter, status int, v any) {
 
 func (s *Server) fail(w http.ResponseWriter, err error) {
 	var ae apiError
+	var um interface{ UserMessage() string }
 	switch {
+	case errors.As(err, &um):
+		reply(w, 400, map[string]string{"error": um.UserMessage()})
 	case errors.As(err, &ae):
 		reply(w, ae.status, map[string]string{"error": ae.msg})
 	case errors.Is(err, store.ErrNotFound):

@@ -23,19 +23,24 @@ type Config struct {
 	AdminToken     string        // GATEWAY_ADMIN_TOKEN: bootstrap token for the admin API
 	AllowLocalUp   bool          // GATEWAY_ALLOW_LOCAL_UPSTREAM=1: allow loopback/private upstream hosts
 	MaxBodyBytes   int64         // request body cap
+	// GATEWAY_ANTIGRAVITY_CLIENT_ID / _CLIENT_SECRET / _USER_AGENT
+	AntigravityClientID, AntigravityClientSecret, AntigravityUserAgent string
 }
 
 func Load() (*Config, error) {
 	c := &Config{
-		Addr:          getenv("GATEWAY_ADDR", ":20128"),
-		DataDir:       getenv("GATEWAY_DATA_DIR", "./data"),
-		Secret:        os.Getenv("GATEWAY_SECRET"),
-		Production:    strings.EqualFold(os.Getenv("GATEWAY_ENV"), "production"),
-		LogLevel:      getenv("GATEWAY_LOG_LEVEL", "info"),
-		ShutdownGrace: 15 * time.Second,
-		AdminToken:    os.Getenv("GATEWAY_ADMIN_TOKEN"),
-		AllowLocalUp:  os.Getenv("GATEWAY_ALLOW_LOCAL_UPSTREAM") == "1",
-		MaxBodyBytes:  32 << 20,
+		Addr:                    getenv("GATEWAY_ADDR", ":20128"),
+		DataDir:                 getenv("GATEWAY_DATA_DIR", "./data"),
+		Secret:                  os.Getenv("GATEWAY_SECRET"),
+		Production:              strings.EqualFold(os.Getenv("GATEWAY_ENV"), "production"),
+		LogLevel:                getenv("GATEWAY_LOG_LEVEL", "info"),
+		ShutdownGrace:           15 * time.Second,
+		AdminToken:              os.Getenv("GATEWAY_ADMIN_TOKEN"),
+		AllowLocalUp:            os.Getenv("GATEWAY_ALLOW_LOCAL_UPSTREAM") == "1",
+		MaxBodyBytes:            32 << 20,
+		AntigravityClientID:     os.Getenv("GATEWAY_ANTIGRAVITY_CLIENT_ID"),
+		AntigravityClientSecret: os.Getenv("GATEWAY_ANTIGRAVITY_CLIENT_SECRET"),
+		AntigravityUserAgent:    os.Getenv("GATEWAY_ANTIGRAVITY_USER_AGENT"),
 	}
 	if v := os.Getenv("GATEWAY_TRUSTED_PROXIES"); v != "" {
 		for _, p := range strings.Split(v, ",") {

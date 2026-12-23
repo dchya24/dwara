@@ -1,0 +1,353 @@
+openapi: 3.0.3
+info: {title: ai-gateway admin API, version: "1"}
+components:
+  securitySchemes:
+    session: {type: apiKey, in: cookie, name: agw_session}
+    token: {type: http, scheme: bearer}
+  schemas:
+    User:
+      type: object
+      required: [id, username, role, is_active, model_ceiling]
+      properties:
+        id: {type: integer}
+        username: {type: string}
+        role: {type: string}
+        is_active: {type: boolean}
+        model_ceiling: {type: array, items: {type: string}}
+    ApiKey:
+      type: object
+      required: [id, user_id, name, key_prefix, is_active, record_details, created_at, last_used_at, expires_at, models]
+      properties:
+        id: {type: integer}
+        user_id: {type: integer}
+        name: {type: string}
+        key_prefix: {type: string}
+        is_active: {type: boolean}
+        record_details: {type: boolean}
+        created_at: {type: string}
+        last_used_at: {type: string}
+        expires_at: {type: string}
+        models: {type: array, items: {type: string}}
+    Provider:
+      type: object
+      required: [id, kind, name, prefix, base_url, headers, is_active]
+      properties:
+        id: {type: integer}
+        kind: {type: string}
+        name: {type: string}
+        prefix: {type: string}
+        base_url: {type: string}
+        headers: {type: object, additionalProperties: {type: string}}
+        is_active: {type: boolean}
+    Connection:
+      type: object
+      required: [id, provider_id, name, auth_type, priority, is_active, backoff_level, cooldown_until, last_error, last_error_at, secret_hint]
+      properties:
+        id: {type: integer}
+        provider_id: {type: integer}
+        name: {type: string}
+        auth_type: {type: string}
+        priority: {type: integer}
+        is_active: {type: boolean}
+        backoff_level: {type: integer}
+        cooldown_until: {type: string}
+        last_error: {type: string}
+        last_error_at: {type: string}
+        secret_hint: {type: string}
+    Model:
+      type: object
+      required: [id, provider_id, model_id, display_name, ctx_len, is_custom]
+      properties:
+        id: {type: integer}
+        provider_id: {type: integer}
+        model_id: {type: string}
+        display_name: {type: string}
+        ctx_len: {type: integer}
+        is_custom: {type: boolean}
+    Alias:
+      type: object
+      required: [alias, target]
+      properties:
+        alias: {type: string}
+        target: {type: string}
+    Combo:
+      type: object
+      required: [id, name, strategy, sticky_limit, models]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        strategy: {type: string}
+        sticky_limit: {type: integer}
+        models: {type: array, items: {type: string}}
+    UsageTotals:
+      type: object
+      required: [group, requests, errors, in_tokens, out_tokens, cache_read_tokens, cache_write_tokens, cost_micros, avg_latency_ms]
+      properties:
+        group: {type: string}
+        requests: {type: integer}
+        errors: {type: integer}
+        in_tokens: {type: integer}
+        out_tokens: {type: integer}
+        cache_read_tokens: {type: integer}
+        cache_write_tokens: {type: integer}
+        cost_micros: {type: integer}
+        avg_latency_ms: {type: number}
+    UsageEvent:
+      type: object
+      required: [id, ts, api_key_id, user_id, provider_id, connection_id, model, endpoint, client_format, status, latency_ms, ttfb_ms, in_tokens, out_tokens, cache_read_tokens, cache_write_tokens, reasoning_tokens, cost_micros, error_text]
+      properties:
+        id: {type: integer}
+        ts: {type: string}
+        api_key_id: {type: integer}
+        user_id: {type: integer}
+        provider_id: {type: integer}
+        connection_id: {type: integer}
+        model: {type: string}
+        endpoint: {type: string}
+        client_format: {type: string}
+        status: {type: integer}
+        latency_ms: {type: integer}
+        ttfb_ms: {type: integer}
+        in_tokens: {type: integer}
+        out_tokens: {type: integer}
+        cache_read_tokens: {type: integer}
+        cache_write_tokens: {type: integer}
+        reasoning_tokens: {type: integer}
+        cost_micros: {type: integer}
+        error_text: {type: string}
+    Price:
+      type: object
+      required: [model, in_per_mtok_micros, out_per_mtok_micros, cache_read_per_mtok_micros, cache_write_per_mtok_micros]
+      properties:
+        model: {type: string}
+        in_per_mtok_micros: {type: integer}
+        out_per_mtok_micros: {type: integer}
+        cache_read_per_mtok_micros: {type: integer}
+        cache_write_per_mtok_micros: {type: integer}
+    Quota:
+      type: object
+      required: [connection_id, connection, model_group, remaining_fraction, reset_at, polled_at]
+      properties:
+        connection_id: {type: integer}
+        connection: {type: string}
+        model_group: {type: string}
+        remaining_fraction: {type: number}
+        reset_at: {type: string}
+        polled_at: {type: string}
+    Session:
+      type: object
+      required: [csrf_token, user]
+      properties:
+        csrf_token: {type: string}
+        user: {$ref: '#/components/schemas/User'}
+    TestResult:
+      type: object
+      required: [ok]
+      properties:
+        ok: {type: boolean}
+        error: {type: string}
+security: [{session: []}, {token: []}]
+paths:
+  /api/auth/login:
+    post:
+      responses:
+        "200": {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/Session'}}}}
+  /api/auth/logout:
+    post:
+      responses:
+        "204": {description: no content}
+  /api/auth/me:
+    get:
+      responses:
+        "200": {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/Session'}}}}
+  /api/auth/password:
+    post:
+      responses:
+        "204": {description: no content}
+  /api/users:
+    get:
+      responses:
+        "200": {description: ok, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/User'}}}}}
+    post:
+      responses:
+        "200": {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/User'}}}}
+  /api/users/{id}:
+    parameters: [{name: id, in: path, required: true, schema: {type: integer}}]
+    put:
+      responses:
+        "200": {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/User'}}}}
+    delete:
+      responses:
+        "204": {description: no content}
+  /api/keys:
+    get:
+      responses:
+        "200": {description: ok, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ApiKey'}}}}}
+    post:
+      responses:
+        "200": {description: ok, content: {application/json: {schema: {type: object}}}}
+  /api/keys/{id}:
+    parameters: [{name: id, in: path, required: true, schema: {type: integer}}]
+    put:
+      responses:
+        "200": {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/ApiKey'}}}}
+    delete:
+      responses:
+        "204": {description: no content}
+  /api/model-names:
+    get:
+      responses:
+        "200": {description: ok, content: {application/json: {schema: {type: array, items: {type: string}}}}}
+  /api/providers:
+    get:
+      responses:
+        "200": {description: ok, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Provider'}}}}}
+    post:
+      responses:
+        "200": {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/Provider'}}}}
+  /api/providers/{id}:
+    parameters: [{name: id, in: path, required: true, schema: {type: integer}}]
+    put:
+      responses:
+        "200": {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/Provider'}}}}
+    delete:
+      responses:
+        "204": {description: no content}
+  /api/providers/{id}/test:
+    parameters: [{name: id, in: path, required: true, schema: {type: integer}}]
+    post:
+      responses:
+        "200": {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/TestResult'}}}}
+  /api/providers/{id}/sync-models:
+    parameters: [{name: id, in: path, required: true, schema: {type: integer}}]
+    post:
+      responses:
+        "200": {description: ok, content: {application/json: {schema: {type: object}}}}
+  /api/connections:
+    get:
+      responses:
+        "200": {description: ok, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Connection'}}}}}
+    post:
+      responses:
+        "200": {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/Connection'}}}}
+  /api/connections/{id}:
+    parameters: [{name: id, in: path, required: true, schema: {type: integer}}]
+    put:
+      responses:
+        "200": {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/Connection'}}}}
+    delete:
+      responses:
+        "204": {description: no content}
+  /api/connections/{id}/test:
+    parameters: [{name: id, in: path, required: true, schema: {type: integer}}]
+    post:
+      responses:
+        "200": {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/TestResult'}}}}
+  /api/connections/{id}/reset-cooldown:
+    parameters: [{name: id, in: path, required: true, schema: {type: integer}}]
+    post:
+      responses:
+        "204": {description: no content}
+  /api/models:
+    get:
+      responses:
+        "200": {description: ok, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Model'}}}}}
+    post:
+      responses:
+        "204": {description: no content}
+  /api/models/{id}:
+    parameters: [{name: id, in: path, required: true, schema: {type: integer}}]
+    delete:
+      responses:
+        "204": {description: no content}
+  /api/aliases:
+    get:
+      responses:
+        "200": {description: ok, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Alias'}}}}}
+    post:
+      responses:
+        "200": {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/Alias'}}}}
+  /api/aliases/{alias}:
+    parameters: [{name: alias, in: path, required: true, schema: {type: string}}]
+    delete:
+      responses:
+        "204": {description: no content}
+  /api/combos:
+    get:
+      responses:
+        "200": {description: ok, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Combo'}}}}}
+    post:
+      responses:
+        "200": {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/Combo'}}}}
+  /api/combos/{id}:
+    parameters: [{name: id, in: path, required: true, schema: {type: integer}}]
+    put:
+      responses:
+        "200": {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/Combo'}}}}
+    delete:
+      responses:
+        "204": {description: no content}
+  /api/usage/summary:
+    get:
+      responses:
+        "200": {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/UsageTotals'}}}}
+  /api/usage/chart:
+    get:
+      responses:
+        "200": {description: ok, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/UsageTotals'}}}}}
+  /api/usage/by-model:
+    get:
+      responses:
+        "200": {description: ok, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/UsageTotals'}}}}}
+  /api/usage/by-key:
+    get:
+      responses:
+        "200": {description: ok, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/UsageTotals'}}}}}
+  /api/usage/history:
+    get:
+      responses:
+        "200": {description: ok, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/UsageEvent'}}}}}
+  /api/usage/detail/{id}:
+    parameters: [{name: id, in: path, required: true, schema: {type: integer}}]
+    get:
+      responses:
+        "200": {description: ok, content: {application/json: {schema: {type: object}}}}
+  /api/pricing:
+    get:
+      responses:
+        "200": {description: ok, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Price'}}}}}
+    post:
+      responses:
+        "200": {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/Price'}}}}
+  /api/pricing/{model}:
+    parameters: [{name: model, in: path, required: true, schema: {type: string}}]
+    delete:
+      responses:
+        "204": {description: no content}
+  /api/settings:
+    get:
+      responses:
+        "200": {description: ok, content: {application/json: {schema: {type: object}}}}
+    put:
+      responses:
+        "200": {description: ok, content: {application/json: {schema: {type: object}}}}
+  /api/logs/stream:
+    get:
+      responses:
+        "204": {description: no content}
+  /api/quota:
+    get:
+      responses:
+        "200": {description: ok, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Quota'}}}}}
+  /api/quota/refresh:
+    post:
+      responses:
+        "204": {description: no content}
+  /api/oauth/antigravity/start:
+    get:
+      responses:
+        "200": {description: ok, content: {application/json: {schema: {type: object}}}}
+  /api/oauth/antigravity/exchange:
+    post:
+      responses:
+        "200": {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/Connection'}}}}

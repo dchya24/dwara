@@ -16,6 +16,7 @@ import (
 	"github.com/dchya24/ai-gateway/internal/gateway"
 	"github.com/dchya24/ai-gateway/internal/obs"
 	"github.com/dchya24/ai-gateway/internal/provider"
+	"github.com/dchya24/ai-gateway/internal/provider/antigravity"
 	"github.com/dchya24/ai-gateway/internal/router"
 	"github.com/dchya24/ai-gateway/internal/store"
 	"github.com/dchya24/ai-gateway/internal/usage"
@@ -25,6 +26,9 @@ type App struct {
 	Handler  http.Handler
 	Recorder *usage.Recorder
 }
+
+// override lets tests point Antigravity at a fake upstream.
+var override func(*antigravity.Config)
 
 // New builds the application. Background jobs stop when ctx ends.
 func New(ctx context.Context, cfg *config.Config, st *store.Store, log *slog.Logger, ring *obs.Ring, version string, dist fs.FS) (*App, error) {
@@ -40,14 +44,38 @@ func New(ctx context.Context, cfg *config.Config, st *store.Store, log *slog.Log
 	rec := usage.New(st, log)
 	go rec.RunRetention(ctx)
 
-	gw := gateway.New(gateway.Options{Log: log, Version: version, Store: st, Router: router.New(st), Box: box,
-		Client: client, MaxBody: cfg.MaxBodyBytes, Record: rec.Record})
+	agCfg := antigravity.Config{ClientID: cfg.AntigravityClientID, ClientSecret: cfg.AntigravityClientSecret, UserAgent: cfg.AntigravityUserAgent}
+	if override != nil {
+		override(&agCfg)
+	}
+	ag := antigravity.New(agCfg, st, box, client, log)
+	go ag.Run(ctx)
+	rt := router.New(st)
+	rt.Order = map[string]func(context.Context, int64, string, []store.Connection) []store.Connection{antigravity.Kind: ag.Order}
+
+	gw := gateway.New(gateway.Options{Log: log, Version: version, Store: st, Router: rt, Box: box,
+		Client: client, MaxBody: cfg.MaxBodyBytes, Record: rec.Record,
+		Backends: map[string]gateway.Backend{antigravity.Kind: ag},
+		Secret: func(ctx context.Context, _ store.Provider, c store.Connection, force bool) (string, error) {
+			if c.AuthType == "oauth" {
+				return ag.AccessToken(ctx, c.ID, force)
+			}
+			if len(c.SecretEnc) == 0 {
+				return "", nil
+			}
+			b, err := box.Open(c.SecretEnc)
+			return string(b), err
+		}})
 	adm := admin.New(admin.Options{Log: log, Store: st, Box: box, Client: client, Ring: ring, Proxies: proxies,
-		AdminToken: cfg.AdminToken, AllowLocalUp: cfg.AllowLocalUp})
+		AdminToken: cfg.AdminToken, AllowLocalUp: cfg.AllowLocalUp,
+		Testers: map[string]func(context.Context, store.Provider, store.Connection) error{
+			antigravity.Kind: func(ctx context.Context, _ store.Provider, c store.Connection) error { return ag.PollQuota(ctx, c.ID) },
+		}})
 
 	mux := http.NewServeMux()
 	gw.Register(mux)
 	adm.Register(mux)
+	ag.Register(mux, adm.Admin)
 	mux.HandleFunc("GET /", spa(dist))
 	return &App{Handler: gateway.Recoverer(log, mux), Recorder: rec}, nil
 }

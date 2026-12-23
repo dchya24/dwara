@@ -23,6 +23,9 @@ type Target struct {
 type Router struct {
 	st *store.Store
 
+	// Order, when set for a provider kind, reorders its usable accounts.
+	Order map[string]func(ctx context.Context, providerID int64, model string, c []store.Connection) []store.Connection
+
 	mu sync.Mutex
 	rr map[int64]int // combo id -> requests served (round-robin)
 }
@@ -129,6 +132,9 @@ func (r *Router) Connections(ctx context.Context, t Target) (out []store.Connect
 			continue
 		}
 		out = append(out, c)
+	}
+	if order := r.Order[t.Provider.Kind]; order != nil {
+		out = order(ctx, t.Provider.ID, t.Model, out)
 	}
 	return out, retryAt, nil
 }
