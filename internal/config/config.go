@@ -2,8 +2,11 @@
 package config
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -17,6 +20,9 @@ type Config struct {
 	TrustedProxies []string      // GATEWAY_TRUSTED_PROXIES: CIDRs/IPs allowed to set X-Forwarded-For
 	LogLevel       string        // debug|info|warn|error
 	ShutdownGrace  time.Duration // graceful shutdown timeout
+	AdminToken     string        // GATEWAY_ADMIN_TOKEN: bootstrap token for the admin API
+	AllowLocalUp   bool          // GATEWAY_ALLOW_LOCAL_UPSTREAM=1: allow loopback/private upstream hosts
+	MaxBodyBytes   int64         // request body cap
 }
 
 func Load() (*Config, error) {
@@ -27,6 +33,9 @@ func Load() (*Config, error) {
 		Production:    strings.EqualFold(os.Getenv("GATEWAY_ENV"), "production"),
 		LogLevel:      getenv("GATEWAY_LOG_LEVEL", "info"),
 		ShutdownGrace: 15 * time.Second,
+		AdminToken:    os.Getenv("GATEWAY_ADMIN_TOKEN"),
+		AllowLocalUp:  os.Getenv("GATEWAY_ALLOW_LOCAL_UPSTREAM") == "1",
+		MaxBodyBytes:  32 << 20,
 	}
 	if v := os.Getenv("GATEWAY_TRUSTED_PROXIES"); v != "" {
 		for _, p := range strings.Split(v, ",") {
@@ -53,4 +62,26 @@ func getenv(k, def string) string {
 		return v
 	}
 	return def
+}
+
+// EnsureSecret fills Secret from <DataDir>/secret.key (created on first run)
+// when GATEWAY_SECRET is not set. Production requires the env var instead.
+func (c *Config) EnsureSecret() error {
+	if c.Secret != "" {
+		return nil
+	}
+	if err := os.MkdirAll(c.DataDir, 0o750); err != nil {
+		return err
+	}
+	path := filepath.Join(c.DataDir, "secret.key")
+	if b, err := os.ReadFile(path); err == nil && len(b) >= 32 {
+		c.Secret = strings.TrimSpace(string(b))
+		return nil
+	}
+	buf := make([]byte, 32)
+	if _, err := rand.Read(buf); err != nil {
+		return err
+	}
+	c.Secret = hex.EncodeToString(buf)
+	return os.WriteFile(path, []byte(c.Secret), 0o600)
 }

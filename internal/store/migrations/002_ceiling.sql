@@ -1,0 +1,1 @@
+ALTER TABLE users ADD COLUMN model_ceiling TEXT NOT NULL DEFAULT '';

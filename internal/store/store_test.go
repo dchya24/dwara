@@ -19,7 +19,7 @@ func TestOpenAndMigrateIdempotent(t *testing.T) {
 	}
 	defer s.Close()
 	var n int
-	if err := s.DB.QueryRow(`SELECT COUNT(*) FROM schema_migrations`).Scan(&n); err != nil || n != 1 {
+	if err := s.DB.QueryRow(`SELECT COUNT(*) FROM schema_migrations`).Scan(&n); err != nil || n != 2 {
 		t.Fatalf("migrations=%d err=%v", n, err)
 	}
 	if _, err := s.DB.Exec(`INSERT INTO users(username,password_hash,role) VALUES('a','x','root')`); err == nil {

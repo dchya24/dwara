@@ -2,12 +2,16 @@
 package obs
 
 import (
+	"io"
 	"log/slog"
 	"os"
 	"strings"
 )
 
-func NewLogger(level string) *slog.Logger {
+var sensitive = map[string]bool{"authorization": true, "x-api-key": true, "cookie": true, "api_key": true, "secret": true, "token": true, "password": true}
+
+// NewLogger writes redacted JSON logs to stderr and any extra sinks.
+func NewLogger(level string, extra ...io.Writer) *slog.Logger {
 	var l slog.Level
 	switch strings.ToLower(level) {
 	case "debug":
@@ -19,5 +23,11 @@ func NewLogger(level string) *slog.Logger {
 	default:
 		l = slog.LevelInfo
 	}
-	return slog.New(slog.NewJSONHandler(os.Stderr, &slog.HandlerOptions{Level: l}))
+	out := io.MultiWriter(append([]io.Writer{os.Stderr}, extra...)...)
+	return slog.New(slog.NewJSONHandler(out, &slog.HandlerOptions{Level: l, ReplaceAttr: func(_ []string, a slog.Attr) slog.Attr {
+		if sensitive[strings.ToLower(a.Key)] {
+			a.Value = slog.StringValue("[redacted]")
+		}
+		return a
+	}}))
 }
