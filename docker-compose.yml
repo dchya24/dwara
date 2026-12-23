@@ -1,0 +1,11 @@
+services:
+  gateway:
+    build: .
+    ports: ["20128:20128"]
+    environment:
+      GATEWAY_SECRET: ${GATEWAY_SECRET:?set GATEWAY_SECRET to >= 32 random chars}
+      # GATEWAY_TRUSTED_PROXIES: 172.16.0.0/12
+    volumes: ["gateway-data:/data"]
+    restart: unless-stopped
+volumes:
+  gateway-data:
