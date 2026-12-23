@@ -24,7 +24,7 @@ export function Usage() {
   return (
     <Page title="Usage" actions={<>
       <select className="input w-auto" value={f.range} onChange={(e) => set('range', e.target.value)}>
-        {['24h', '7d', '30d', '90d'].map((r) => <option key={r}>{r}</option>)}
+        {['24h', '7d', '30d', '90d', '365d'].map((r) => <option key={r}>{r}</option>)}
       </select>
       <select className="input w-auto" value={f.key_id} onChange={(e) => set('key_id', e.target.value)}>
         <option value="">semua key</option>

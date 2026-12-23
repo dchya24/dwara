@@ -21,7 +21,7 @@ import (
 
 type Options struct {
 	Log          *slog.Logger
-	Store        *store.Store
+	Store        store.Repository
 	Box          *crypt.Box
 	Client       *http.Client
 	Ring         *obs.Ring

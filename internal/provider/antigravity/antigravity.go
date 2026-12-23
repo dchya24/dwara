@@ -55,7 +55,7 @@ func (c Config) withDefaults() Config {
 
 type Service struct {
 	cfg    Config
-	st     *store.Store
+	st     store.Repository
 	box    *crypt.Box
 	client *http.Client
 	log    *slog.Logger
@@ -68,7 +68,7 @@ type Service struct {
 	fresh   map[int64]time.Time   // connection -> last refresh
 }
 
-func New(cfg Config, st *store.Store, box *crypt.Box, client *http.Client, log *slog.Logger) *Service {
+func New(cfg Config, st store.Repository, box *crypt.Box, client *http.Client, log *slog.Logger) *Service {
 	return &Service{cfg: cfg.withDefaults(), st: st, box: box, client: client, log: log,
 		locks: map[int64]*sync.Mutex{}, pending: map[string]time.Time{}, turn: map[int64]int{}, fresh: map[int64]time.Time{}}
 }

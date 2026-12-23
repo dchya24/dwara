@@ -29,7 +29,7 @@ type Record struct {
 type Options struct {
 	Log     *slog.Logger
 	Version string
-	Store   *store.Store
+	Store   store.Repository
 	Router  *router.Router
 	Box     *crypt.Box
 	Client  *http.Client
@@ -86,7 +86,7 @@ func (s *Server) healthz(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
 	defer cancel()
 	status, code := "ok", http.StatusOK
-	if err := s.Store.DB.PingContext(ctx); err != nil {
+	if err := s.Store.Ping(ctx); err != nil {
 		status, code = "degraded", http.StatusServiceUnavailable
 	}
 	w.Header().Set("Content-Type", "application/json")

@@ -33,7 +33,7 @@ type Retention struct {
 var DefaultRetention = Retention{DetailDays: 7, EventDays: 90}
 
 type Recorder struct {
-	st   *store.Store
+	st   store.Repository
 	log  *slog.Logger
 	ch   chan gateway.Record
 	done chan struct{}
@@ -42,7 +42,7 @@ type Recorder struct {
 	shut bool
 }
 
-func New(st *store.Store, log *slog.Logger) *Recorder {
+func New(st store.Repository, log *slog.Logger) *Recorder {
 	r := &Recorder{st: st, log: log, ch: make(chan gateway.Record, queueSize), done: make(chan struct{})}
 	go r.run()
 	return r
@@ -165,7 +165,7 @@ func (r *Recorder) run() {
 }
 
 // Prune applies the configured retention once.
-func Prune(ctx context.Context, st *store.Store) error {
+func Prune(ctx context.Context, st store.Repository) error {
 	ret := DefaultRetention
 	if v, err := st.Setting(ctx, "retention"); err == nil {
 		_ = json.Unmarshal([]byte(v), &ret)

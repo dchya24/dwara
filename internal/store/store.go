@@ -95,3 +95,6 @@ func (s *Store) migrate(ctx context.Context) error {
 	}
 	return nil
 }
+
+// Ping reports whether the database is reachable.
+func (s *Store) Ping(ctx context.Context) error { return s.DB.PingContext(ctx) }

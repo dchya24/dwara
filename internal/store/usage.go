@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"strings"
 	"time"
 )
 
@@ -86,10 +87,13 @@ func (s *Store) InsertUsage(ctx context.Context, events []UsageEvent) error {
 					return err
 				}
 			}
-			if _, err := tx.ExecContext(ctx, `INSERT INTO usage_daily VALUES(?,?,?,?,1,?,?,?)
+			if _, err := tx.ExecContext(ctx, `INSERT INTO usage_daily(day,api_key_id,provider_id,model,requests,in_tokens,out_tokens,cost_micros,user_id,errors,latency_ms_sum)
+ VALUES(?,?,?,?,1,?,?,?,?,?,?)
  ON CONFLICT(day,api_key_id,provider_id,model) DO UPDATE SET requests=requests+1,
+ errors=errors+excluded.errors, latency_ms_sum=latency_ms_sum+excluded.latency_ms_sum,
  in_tokens=in_tokens+excluded.in_tokens, out_tokens=out_tokens+excluded.out_tokens, cost_micros=cost_micros+excluded.cost_micros`,
-				e.Time[:10], e.KeyID, e.ProviderID, e.Model, e.In+e.CacheRead+e.CacheWrite, e.Out, e.Cost); err != nil {
+				e.Time[:10], e.KeyID, e.ProviderID, e.Model, e.In+e.CacheRead+e.CacheWrite, e.Out, e.Cost,
+				e.UserID, e.Status >= 400, e.LatencyMS); err != nil {
 				return err
 			}
 		}
@@ -102,6 +106,9 @@ type UsageFilter struct {
 	UserID, KeyID, ProviderID int64
 	Model                     string
 	Since                     time.Time
+	// Daily reads the per-day totals, which outlive event retention. They
+	// count cached tokens inside In and have day granularity only.
+	Daily bool
 }
 
 func (f UsageFilter) where() (string, []any) {
@@ -130,12 +137,26 @@ func (s *Store) Aggregate(ctx context.Context, f UsageFilter, group string) ([]U
 		return nil, errors.New("unknown grouping")
 	}
 	where, args := f.where()
+	cols := `count(*),coalesce(sum(status>=400),0),coalesce(sum(in_tokens),0),coalesce(sum(out_tokens),0),
+ coalesce(sum(cache_read_tokens),0),coalesce(sum(cache_write_tokens),0),coalesce(sum(cost_micros),0),coalesce(avg(latency_ms),0)
+ FROM usage_events `
+	if f.Daily {
+		if group == "hour" {
+			return nil, errors.New("daily totals have no hours")
+		}
+		if group == "day" {
+			expr = "day"
+		}
+		cols = `coalesce(sum(requests),0),coalesce(sum(errors),0),coalesce(sum(in_tokens),0),coalesce(sum(out_tokens),0),
+ 0,0,coalesce(sum(cost_micros),0),coalesce(sum(latency_ms_sum)*1.0/nullif(sum(requests),0),0)
+ FROM usage_daily `
+		args[len(args)-1] = f.Since.UTC().Format(time.DateOnly)
+		where = strings.Replace(where, "ts>=?", "day>=?", 1)
+	}
 	return queryAll(ctx, s.DB, func(r scanner) (t UsageTotals, err error) {
 		err = r.Scan(&t.Group, &t.Requests, &t.Errors, &t.In, &t.Out, &t.CacheRead, &t.CacheWrite, &t.Cost, &t.AvgLatency)
 		return
-	}, `SELECT CAST(`+expr+` AS TEXT) g,count(*),coalesce(sum(status>=400),0),coalesce(sum(in_tokens),0),coalesce(sum(out_tokens),0),
- coalesce(sum(cache_read_tokens),0),coalesce(sum(cache_write_tokens),0),coalesce(sum(cost_micros),0),coalesce(avg(latency_ms),0)
- FROM usage_events `+where+` GROUP BY g ORDER BY g`, args...)
+	}, `SELECT CAST(`+expr+` AS TEXT) g,`+cols+where+` GROUP BY g HAVING count(*)>0 ORDER BY g`, args...)
 }
 
 func (s *Store) History(ctx context.Context, f UsageFilter, limit, offset int) ([]UsageEvent, error) {

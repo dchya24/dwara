@@ -11,10 +11,10 @@ import (
 	"github.com/dchya24/ai-gateway/internal/usage"
 )
 
-var ranges = map[string]time.Duration{"24h": 24 * time.Hour, "7d": 7 * 24 * time.Hour, "30d": 30 * 24 * time.Hour, "90d": 90 * 24 * time.Hour}
+var ranges = map[string]time.Duration{"24h": 24 * time.Hour, "7d": 7 * 24 * time.Hour, "30d": 30 * 24 * time.Hour, "90d": 90 * 24 * time.Hour, "365d": 365 * 24 * time.Hour}
 
 // filter builds the query scope; viewers are always pinned to themselves.
-func filter(r *http.Request, p Principal) (store.UsageFilter, string) {
+func (s *Server) filter(r *http.Request, p Principal) (store.UsageFilter, string) {
 	q := r.URL.Query()
 	rng := q.Get("range")
 	if ranges[rng] == 0 {
@@ -22,11 +22,17 @@ func filter(r *http.Request, p Principal) (store.UsageFilter, string) {
 	}
 	n := func(k string) int64 { v, _ := strconv.ParseInt(q.Get(k), 10, 64); return v }
 	f := store.UsageFilter{UserID: p.scope(), KeyID: n("key_id"), ProviderID: n("provider_id"), Model: q.Get("model"), Since: time.Now().Add(-ranges[rng])}
+	// A range longer than the event retention comes from the daily totals.
+	ret := usage.DefaultRetention
+	if v, err := s.Store.Setting(r.Context(), "retention"); err == nil {
+		_ = json.Unmarshal([]byte(v), &ret)
+	}
+	f.Daily = rng != "24h" && ranges[rng] > time.Duration(ret.EventDays)*24*time.Hour
 	return f, rng
 }
 
 func (s *Server) usageSummary(_ http.ResponseWriter, r *http.Request, p Principal) (any, error) {
-	f, _ := filter(r, p)
+	f, _ := s.filter(r, p)
 	t, err := s.Store.Aggregate(r.Context(), f, "")
 	if err != nil || len(t) == 0 {
 		return store.UsageTotals{}, err
@@ -35,7 +41,7 @@ func (s *Server) usageSummary(_ http.ResponseWriter, r *http.Request, p Principa
 }
 
 func (s *Server) grouped(r *http.Request, p Principal, group string) (any, error) {
-	f, rng := filter(r, p)
+	f, rng := s.filter(r, p)
 	if group == "" {
 		group = "day"
 		if rng == "24h" {
@@ -58,7 +64,7 @@ func (s *Server) usageByKey(_ http.ResponseWriter, r *http.Request, p Principal)
 }
 
 func (s *Server) usageHistory(_ http.ResponseWriter, r *http.Request, p Principal) (any, error) {
-	f, _ := filter(r, p)
+	f, _ := s.filter(r, p)
 	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
 	if limit <= 0 || limit > 200 {
 		limit = 50

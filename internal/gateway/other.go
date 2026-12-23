@@ -18,7 +18,7 @@ import (
 
 // ModelNames lists every name a client may request: combos, aliases and
 // prefix/model entries of active providers.
-func ModelNames(ctx context.Context, st *store.Store) ([]string, error) {
+func ModelNames(ctx context.Context, st store.Repository) ([]string, error) {
 	providers, err1 := st.ListProviders(ctx)
 	models, err2 := st.ListModels(ctx)
 	combos, err3 := st.ListCombos(ctx)

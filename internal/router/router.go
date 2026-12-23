@@ -21,7 +21,7 @@ type Target struct {
 }
 
 type Router struct {
-	st *store.Store
+	st store.Repository
 
 	// Order, when set for a provider kind, reorders its usable accounts.
 	Order map[string]func(ctx context.Context, providerID int64, model string, c []store.Connection) []store.Connection
@@ -30,7 +30,7 @@ type Router struct {
 	rr map[int64]int // combo id -> requests served (round-robin)
 }
 
-func New(st *store.Store) *Router { return &Router{st: st, rr: map[int64]int{}} }
+func New(st store.Repository) *Router { return &Router{st: st, rr: map[int64]int{}} }
 
 const maxAliasDepth = 5
 

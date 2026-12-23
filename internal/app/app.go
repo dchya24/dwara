@@ -31,7 +31,7 @@ type App struct {
 var override func(*antigravity.Config)
 
 // New builds the application. Background jobs stop when ctx ends.
-func New(ctx context.Context, cfg *config.Config, st *store.Store, log *slog.Logger, ring *obs.Ring, version string, dist fs.FS) (*App, error) {
+func New(ctx context.Context, cfg *config.Config, st store.Repository, log *slog.Logger, ring *obs.Ring, version string, dist fs.FS) (*App, error) {
 	box, err := crypt.New(cfg.Secret)
 	if err != nil {
 		return nil, err
@@ -82,7 +82,7 @@ func New(ctx context.Context, cfg *config.Config, st *store.Store, log *slog.Log
 
 // EnsureAdmin guarantees an admin can sign in. It returns the generated
 // password when it had to create one.
-func EnsureAdmin(ctx context.Context, st *store.Store) (user, password string, err error) {
+func EnsureAdmin(ctx context.Context, st store.Repository) (user, password string, err error) {
 	n, err := st.ActiveAdmins(ctx, 0)
 	if err != nil || n > 0 {
 		return "", "", err
@@ -101,7 +101,7 @@ func EnsureAdmin(ctx context.Context, st *store.Store) (user, password string, e
 }
 
 // ResetPassword sets a new random password for a user (CLI recovery).
-func ResetPassword(ctx context.Context, st *store.Store, name string) (string, error) {
+func ResetPassword(ctx context.Context, st store.Repository, name string) (string, error) {
 	u, err := st.UserByName(ctx, name)
 	if errors.Is(err, store.ErrNotFound) {
 		return "", fmt.Errorf("no user %q", name)
